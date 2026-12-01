@@ -7,6 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider } from "@/providers/session";
 // Registers the background location task at startup (required by TaskManager).
 import "@/lib/background-location";
+import "@/lib/web-alert";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
