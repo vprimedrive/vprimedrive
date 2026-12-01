@@ -1,7 +1,11 @@
 import type { ExpoConfig } from "expo/config";
 
 // Build-time config. Public values only — never put secrets here.
+// EAS project (public identifier): https://expo.dev/accounts/vprimedigitalz/projects/waka
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? "eb134477-ee04-4ae0-af76-2327b07a8389";
+
 const config: ExpoConfig = {
+  owner: "vprimedigitalz",
   name: "WAKA",
   slug: "waka",
   version: "1.0.0",
@@ -48,8 +52,8 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: false, reactCompiler: true },
   // Expo Go and EAS Update: the runtime is the Expo SDK version.
   runtimeVersion: { policy: "sdkVersion" },
-  ...(process.env.EAS_PROJECT_ID ? { updates: { url: `https://u.expo.dev/${process.env.EAS_PROJECT_ID}` } } : {}),
-  extra: { eas: { projectId: process.env.EAS_PROJECT_ID } },
+  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
+  extra: { eas: { projectId: EAS_PROJECT_ID } },
 };
 
 export default config;
