@@ -179,6 +179,9 @@ declare
   missing text[] := '{}';
   t text;
 begin
+  if uid is distinct from auth.uid() and not public.is_admin() then
+    raise exception 'Not authorised' using errcode = '42501';
+  end if;
   select * into d from public.driver_profiles where user_id = uid;
   select * into p from public.profiles where id = uid;
   select coalesce(array(select jsonb_array_elements_text(public.get_setting('required_documents'))),

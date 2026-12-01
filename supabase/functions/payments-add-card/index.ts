@@ -1,0 +1,27 @@
+// POST {} with the user's JWT → returns a Paystack checkout URL for a ₦50
+// card-verification charge. On success the webhook stores the reusable
+// authorisation token (never card numbers) as a saved payment method.
+import { corsHeaders, errorResponse, json } from "../_shared/http.ts";
+import { userClient } from "../_shared/clients.ts";
+import { paystack } from "../_shared/paystack.ts";
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const { data: auth } = await userClient(req).auth.getUser();
+  if (!auth?.user) return errorResponse("Sign in required", 401);
+  const secret = Deno.env.get("PAYSTACK_SECRET_KEY");
+  if (!secret) return errorResponse("Paystack is not configured on the server", 503);
+  try {
+    const reference = `VPCARD-${crypto.randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase()}`;
+    const init = await paystack(secret).initialize({
+      email: auth.user.email ?? `${auth.user.id}@users.vprime.app`,
+      amountKobo: 5000,
+      reference,
+      callbackUrl: Deno.env.get("PAYSTACK_CALLBACK_URL") ?? undefined,
+      metadata: { purpose: "add_card", user_id: auth.user.id },
+    });
+    return json({ authorization_url: init.authorizationUrl, reference });
+  } catch (e) {
+    return errorResponse((e as Error).message, 500);
+  }
+});

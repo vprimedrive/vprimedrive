@@ -20,6 +20,19 @@ Deno.serve(async (req) => {
   if (!reference) return json({ ignored: true });
 
   try {
+    // Card-verification charge from payments-add-card: save the token only.
+    if (event.data?.metadata?.purpose === "add_card") {
+      const verified = await paystack(secret).verify(reference);
+      const userId = event.data.metadata.user_id;
+      if (verified.success && verified.authorization?.reusable && userId) {
+        await serviceClient().rpc("save_payment_authorization", {
+          p_user: userId, p_email: verified.customerEmail ?? "", p_authorization_code: verified.authorization.authorization_code,
+          p_signature: verified.authorization.signature, p_brand: verified.authorization.brand, p_last4: verified.authorization.last4,
+          p_exp_month: verified.authorization.exp_month, p_exp_year: verified.authorization.exp_year, p_bank: verified.authorization.bank,
+        });
+      }
+      return json({ received: true, card_saved: verified.success });
+    }
     if (event.event === "charge.success" || event.event === "charge.failed") {
       // Never trust the webhook body alone for money: re-verify with Paystack.
       const verified = await paystack(secret).verify(reference);
