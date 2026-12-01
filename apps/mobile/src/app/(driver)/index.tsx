@@ -12,6 +12,7 @@ import { Banner, Button, Card, IconButton, Row, StatusChip, Text } from "@/compo
 import { useDriverTracking } from "@/hooks/use-driver-tracking";
 import { DEV_TOOLS } from "@/lib/config";
 import { getCurrentLocation } from "@/lib/location";
+import { channelName } from "@/lib/channel-name";
 import { rpc, supabase } from "@/lib/supabase";
 import { useAppContext } from "@/providers/session";
 
@@ -31,7 +32,7 @@ export default function DriverHome() {
   // Realtime: new offers arrive instantly; polling above is the fallback.
   useEffect(() => {
     if (!online || !ctx) return;
-    const ch = supabase.channel(`offers:${ctx.profile.id}`)
+    const ch = supabase.channel(channelName(`offers:${ctx.profile.id}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "ride_offers", filter: `driver_id=eq.${ctx.profile.id}` }, () => qc.invalidateQueries({ queryKey: ["offers"] }))
       .subscribe();
     return () => { supabase.removeChannel(ch); };

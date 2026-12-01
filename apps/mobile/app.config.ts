@@ -46,6 +46,9 @@ const config: ExpoConfig = {
     ["expo-image-picker", { photosPermission: "Upload your profile photo, documents and vehicle photos.", cameraPermission: "Take photos of your documents and vehicle." }],
   ],
   experiments: { typedRoutes: false, reactCompiler: true },
+  // Expo Go and EAS Update: the runtime is the Expo SDK version.
+  runtimeVersion: { policy: "sdkVersion" },
+  ...(process.env.EAS_PROJECT_ID ? { updates: { url: `https://u.expo.dev/${process.env.EAS_PROJECT_ID}` } } : {}),
   extra: { eas: { projectId: process.env.EAS_PROJECT_ID } },
 };
 

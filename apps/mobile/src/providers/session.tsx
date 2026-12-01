@@ -2,6 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { registerForPush, showLocal } from "@/lib/notifications";
+import { channelName } from "@/lib/channel-name";
 import { rpc, supabase } from "@/lib/supabase";
 
 export interface AppContext {
@@ -61,7 +62,7 @@ function RealtimeNotifications({ userId }: { userId: string }) {
   const qc = useQueryClient();
   useEffect(() => {
     registerForPush();
-    const ch = supabase.channel(`notifications:${userId}`)
+    const ch = supabase.channel(channelName(`notifications:${userId}`))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, (payload) => {
         const n = payload.new as { title: string; body: string; data: Record<string, unknown> };
         showLocal(n.title, n.body, n.data);

@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { channelName } from "@/lib/channel-name";
 import { rpc, supabase } from "@/lib/supabase";
 import { useSession } from "@/providers/session";
 
@@ -20,7 +21,7 @@ export function useWallet() {
   const q = useQuery({ queryKey: ["wallet-balance", session?.user.id], enabled: Boolean(session), queryFn: () => rpc<Wallet>("get_my_wallet"), refetchInterval: 30_000 });
   useEffect(() => {
     if (!session) return;
-    const ch = supabase.channel(`wallet:${session.user.id}`)
+    const ch = supabase.channel(channelName(`wallet:${session.user.id}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "wallets", filter: `user_id=eq.${session.user.id}` }, () => {
         qc.invalidateQueries({ queryKey: ["wallet-balance"] });
         qc.invalidateQueries({ queryKey: ["wallet-entries"] });
