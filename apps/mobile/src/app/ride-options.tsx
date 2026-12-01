@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors, formatDistance, formatNaira, VEHICLE_CATEGORY_LABEL } from "@vprime/core";
+import { colors, formatDistance, formatNaira, VEHICLE_CATEGORY_LABEL } from "@waka/core";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";

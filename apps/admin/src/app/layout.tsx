@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "VPrime Drive Admin", template: "%s · VPrime Admin" },
-  description: "Operations console for VPrime Drive — Move smarter. Pay fairly.",
+  title: { default: "WAKA Admin", template: "%s · WAKA Admin" },
+  description: "Operations console for WAKA — Move smarter. Pay fairly.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

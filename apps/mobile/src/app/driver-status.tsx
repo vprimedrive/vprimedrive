@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors, DOCUMENT_LABEL, DRIVER_STATUS_LABEL, type DocumentType, type DriverStatus } from "@vprime/core";
+import { colors, DOCUMENT_LABEL, DRIVER_STATUS_LABEL, type DocumentType, type DriverStatus } from "@waka/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";

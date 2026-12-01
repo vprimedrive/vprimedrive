@@ -1,6 +1,6 @@
 "use client";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatNaira } from "@vprime/core";
+import { formatNaira } from "@waka/core";
 
 export interface DayPoint {
   day: string; trips: number; completed: number; cancelled: number; revenue_kobo: number;

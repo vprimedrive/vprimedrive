@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors, decodePolyline, syntheticRoute } from "@vprime/core";
+import { colors, decodePolyline, syntheticRoute } from "@waka/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, View } from "react-native";

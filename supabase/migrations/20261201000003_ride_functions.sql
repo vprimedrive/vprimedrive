@@ -1,4 +1,4 @@
--- VPrime Drive — user, driver, ride, trip and payment RPCs.
+-- WAKA — user, driver, ride, trip and payment RPCs.
 -- Every state change goes through these SECURITY DEFINER functions; clients
 -- have read-only access to the underlying tables via RLS.
 
@@ -824,7 +824,7 @@ begin
     insert into public.payments (trip_id, passenger_id, amount_kobo, provider, reference)
     values (t.id, t.passenger_id, (b ->> 'total_kobo')::bigint,
             case when mode = 'paystack' then 'paystack' else 'simulated' end,
-            'VPD-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)));
+            'WAKA-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)));
   end if;
   perform public.log_trip_event(t.id, 'ended', b);
   return public.get_trip_view(t.id);
@@ -857,7 +857,7 @@ begin
     insert into public.payments (trip_id, passenger_id, purpose, amount_kobo, provider, reference)
     values (t.id, t.passenger_id, 'cancellation_fee', fee,
             case when coalesce(public.get_setting('payments_mode') #>> '{}', 'simulated') = 'paystack' then 'paystack' else 'simulated' end,
-            'VPC-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)));
+            'WAKC-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)));
   end if;
   perform public.log_trip_event(t.id, 'cancelled', jsonb_build_object('by', case when uid = t.passenger_id then 'passenger' else 'driver' end, 'fee_kobo', fee));
   return public.get_trip_view(t.id);
@@ -927,7 +927,7 @@ begin
     end if;
     insert into public.payments (trip_id, passenger_id, purpose, amount_kobo, provider, reference, payment_method_id)
     select t.id, t.passenger_id, x.purpose, x.amount_kobo, case when mode = 'paystack' then 'paystack' else 'simulated' end,
-           'VPD-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)), p_payment_method_id
+           'WAKA-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)), p_payment_method_id
     from public.payments x where x.trip_id = t.id order by x.created_at desc limit 1
     returning * into pay;
   elsif p_payment_method_id is not null then
@@ -1002,7 +1002,7 @@ begin
     (null, t.id, pay.id, 'commission', 'credit', commission, 'Platform commission (' || (s.commission_bps / 100.0)::text || '%)');
 
   perform public.notify_user(t.passenger_id, 'payment_success', 'Payment successful',
-    'Paid ₦' || to_char(pay.amount_kobo / 100.0, 'FM999,999,990.00') || '. Thanks for riding with VPrime Drive!', jsonb_build_object('trip_id', t.id));
+    'Paid ₦' || to_char(pay.amount_kobo / 100.0, 'FM999,999,990.00') || '. Thanks for riding with WAKA!', jsonb_build_object('trip_id', t.id));
   perform public.notify_user(t.driver_id, 'earnings_update', 'Earnings updated',
     'You earned ₦' || to_char(net / 100.0, 'FM999,999,990.00') || ' for this trip.', jsonb_build_object('trip_id', t.id));
   perform public.log_trip_event(t.id, 'payment_success', jsonb_build_object('payment_id', pay.id, 'amount_kobo', pay.amount_kobo));

@@ -33,7 +33,7 @@ export default function SignUp() {
       <Field label="Password" value={form.password} onChangeText={set("password")} secureTextEntry autoComplete="new-password" placeholder="At least 8 characters"
         error={form.password && form.password.length < 8 ? "Use at least 8 characters" : null} />
       <Button title="Create account" onPress={submit} loading={busy} disabled={!valid} />
-      <Text variant="caption" style={{ textAlign: "center" }}>By continuing you agree to the VPrime Drive Terms and Privacy Policy.</Text>
+      <Text variant="caption" style={{ textAlign: "center" }}>By continuing you agree to the WAKA Terms and Privacy Policy.</Text>
     </Screen>
   );
 }

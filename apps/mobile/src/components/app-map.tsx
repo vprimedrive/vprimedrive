@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors, type LatLng } from "@vprime/core";
+import { colors, type LatLng } from "@waka/core";
 import { useEffect, useRef } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import MapView, { Marker, Polyline } from "react-native-maps";

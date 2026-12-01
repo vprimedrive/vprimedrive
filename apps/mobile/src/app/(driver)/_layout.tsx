@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@vprime/core";
+import { colors } from "@waka/core";
 import { Redirect, Tabs } from "expo-router";
 import { LoadingState } from "@/components/ui";
 import { useAppContext } from "@/providers/session";

@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
     if (!secret) return errorResponse("Paystack is not configured on the server (PAYSTACK_SECRET_KEY).", 503);
     const provider = paystack(secret);
     const admin = serviceClient();
-    const email = auth.user.email ?? `${auth.user.id}@users.vprime.app`;
+    const email = auth.user.email ?? `${auth.user.id}@users.waka.app`;
     const metadata = { trip_id, payment_id: payment.id, purpose: payment.purpose };
 
     if (payment_method_id) {

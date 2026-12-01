@@ -1,5 +1,5 @@
-import { formatNaira } from "@vprime/core";
-export { formatNaira, formatDuration, formatDistance } from "@vprime/core";
+import { formatNaira } from "@waka/core";
+export { formatNaira, formatDuration, formatDistance } from "@waka/core";
 
 export const naira = (kobo: number | string | null | undefined) => formatNaira(Number(kobo ?? 0));
 

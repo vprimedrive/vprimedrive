@@ -37,9 +37,9 @@ export function Sidebar({ name, role, unread }: { name: string; role: string; un
   const nav = (
     <nav className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-5 pb-6 pt-6">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-brand font-black text-ink">V</div>
+        <div className="grid h-9 w-9 place-items-center rounded-xl bg-white p-1"><img src="/logo-mark.png" alt="" className="h-full w-full object-contain" /></div>
         <div>
-          <p className="text-[15px] font-semibold leading-tight text-white">VPrime Drive</p>
+          <p className="text-[15px] font-semibold leading-tight text-white">WAKA</p>
           <p className="text-xs text-white/50">Admin console</p>
         </div>
       </div>
@@ -77,7 +77,7 @@ export function Sidebar({ name, role, unread }: { name: string; role: string; un
     <>
       <aside className="fixed inset-y-0 left-0 hidden w-64 bg-ink lg:block">{nav}</aside>
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white px-4 py-3 lg:hidden">
-        <div className="flex items-center gap-2"><div className="grid h-8 w-8 place-items-center rounded-lg bg-brand font-black">V</div><span className="font-semibold">VPrime Admin</span></div>
+        <div className="flex items-center gap-2"><img src="/logo-mark.png" alt="" className="h-8 w-8 object-contain" /><span className="font-semibold">WAKA Admin</span></div>
         <button aria-label="Open menu" onClick={() => setOpen(true)} className="rounded-lg p-2 hover:bg-canvas"><Menu size={20} /></button>
       </div>
       {open && (

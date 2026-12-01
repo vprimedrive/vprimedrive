@@ -1,5 +1,5 @@
 # Supabase CLI configuration (local development: `supabase start`).
-project_id = "vprimedrive"
+project_id = "waka"
 
 [api]
 port = 54321
@@ -24,7 +24,7 @@ file_size_limit = "10MiB"
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
-additional_redirect_urls = ["vprimedrive://", "exp://", "http://localhost:3000"]
+additional_redirect_urls = ["waka://", "exp://", "http://localhost:3000"]
 jwt_expiry = 3600
 enable_signup = true
 

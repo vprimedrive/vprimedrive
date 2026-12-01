@@ -1,4 +1,4 @@
--- End-to-end backend tests for the VPrime Drive journey. Numbers in the
+-- End-to-end backend tests for the WAKA journey. Numbers in the
 -- test names refer to the test cases in the product specification (§16).
 \set QUIET on
 set client_min_messages = notice;

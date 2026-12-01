@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors, radii } from "@vprime/core";
+import { colors, radii } from "@waka/core";
 import * as Haptics from "expo-haptics";
 import type { ComponentProps, ReactNode } from "react";
 import {

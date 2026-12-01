@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { DOCUMENT_LABEL, type DocumentType } from "@vprime/core";
+import { DOCUMENT_LABEL, type DocumentType } from "@waka/core";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Button, Card, CardHeader, Input, Label, Select } from "@/components/ui";
 
@@ -94,7 +94,7 @@ export function ServiceAreas({ areas }: { areas: Array<Record<string, any>> }) {
   }
   return (
     <Card>
-      <CardHeader title="Service areas" subtitle="Where VPrime operates. Each area can have its own fare configuration." action={<Button variant="outline" onClick={() => setEdit(blank)}>Add area</Button>} />
+      <CardHeader title="Service areas" subtitle="Where WAKA operates. Each area can have its own fare configuration." action={<Button variant="outline" onClick={() => setEdit(blank)}>Add area</Button>} />
       <ul className="divide-y divide-line">
         {areas.map((a) => (
           <li key={a.id} className="flex items-center justify-between gap-3 px-5 py-3">

@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors, decodePolyline, formatDistance, formatNaira, haversineM, RIDE_STATUS_LABEL, syntheticRoute, tripDisplayStatus } from "@vprime/core";
+import { colors, decodePolyline, formatDistance, formatNaira, haversineM, RIDE_STATUS_LABEL, syntheticRoute, tripDisplayStatus } from "@waka/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -90,7 +90,7 @@ function PassengerPanel({ v, distToPickup }: { v: TripView; distToPickup: number
       <FareMeter trip={t} rate={rate} graceSeconds={v.snapshot?.stationary_grace_seconds} />
       <Card><Row><Ionicons name="flag" size={18} color={colors.dark} /><Text style={{ flex: 1, color: colors.dark, fontWeight: "600" }} numberOfLines={2}>{t.dropoff_address}</Text></Row></Card>
       <CounterpartCard v={v} who="driver" />
-      <Button title="Share trip status" icon="share-social-outline" variant="outline" onPress={() => Share.share({ message: `I'm on a VPrime Drive trip to ${t.dropoff_address} with ${v.driver?.full_name} (${v.vehicle?.color} ${v.vehicle?.make} ${v.vehicle?.model}, ${v.vehicle?.plate_number}).` })} />
+      <Button title="Share trip status" icon="share-social-outline" variant="outline" onPress={() => Share.share({ message: `I'm on a WAKA trip to ${t.dropoff_address} with ${v.driver?.full_name} (${v.vehicle?.color} ${v.vehicle?.make} ${v.vehicle?.model}, ${v.vehicle?.plate_number}).` })} />
     </>;
   }
   if (t.status === "awaiting_payment") {
@@ -147,7 +147,7 @@ function DriverPanel({ v, distToPickup, trackingError }: { v: TripView; distToPi
       <Card><Row><Ionicons name="flag" size={18} color={colors.dark} /><Text style={{ flex: 1, color: colors.dark, fontWeight: "600" }}>{t.dropoff_address}</Text></Row></Card>
       <Button title="Navigate to destination" icon="navigate" variant="dark" onPress={() => navigate(t.dropoff_lat, t.dropoff_lng)} />
       <Button title="End trip" icon="stop-circle" variant="danger" onPress={() => setConfirmEnd(true)} />
-      <Text variant="caption">The fare is calculated by VPrime from verified GPS movement and cannot be edited.</Text>
+      <Text variant="caption">The fare is calculated by WAKA from verified GPS movement and cannot be edited.</Text>
       <Modal visible={confirmEnd} transparent animationType="fade" onRequestClose={() => setConfirmEnd(false)}>
         <View style={{ flex: 1, backgroundColor: "rgba(17,22,20,0.5)", justifyContent: "center", padding: 24 }}>
           <Card style={{ gap: 14 }}>
@@ -236,8 +236,8 @@ function SosButton({ trip }: { trip: Record<string, any> }) {
   return (
     <IconButton icon="shield" label="Emergency assistance" tone="dark" onPress={() => Alert.alert("Emergency assistance", "Your safety comes first.", [
       { text: `Call emergency (${emergency})`, style: "destructive", onPress: () => Linking.openURL(`tel:${emergency}`) },
-      { text: "Report to VPrime safety team", onPress: () => rpc("create_support_ticket", { p_category: "safety", p_subject: "SOS during trip", p_message: `SOS raised during trip ${trip.id}.`, p_trip_id: trip.id }).then(() => Alert.alert("Reported", "Our safety team has been alerted.")).catch((e) => Alert.alert("Error", e.message)) },
-      { text: "Share live trip", onPress: () => Share.share({ message: `Emergency: I'm on VPrime trip ${trip.id.slice(0, 8)} to ${trip.dropoff_address}.` }) },
+      { text: "Report to WAKA safety team", onPress: () => rpc("create_support_ticket", { p_category: "safety", p_subject: "SOS during trip", p_message: `SOS raised during trip ${trip.id}.`, p_trip_id: trip.id }).then(() => Alert.alert("Reported", "Our safety team has been alerted.")).catch((e) => Alert.alert("Error", e.message)) },
+      { text: "Share live trip", onPress: () => Share.share({ message: `Emergency: I'm on WAKA trip ${trip.id.slice(0, 8)} to ${trip.dropoff_address}.` }) },
       { text: "Close", style: "cancel" },
     ])} />
   );

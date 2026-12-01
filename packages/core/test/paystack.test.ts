@@ -4,7 +4,7 @@ import { searchDemoPlaces } from "../src";
 
 describe("Paystack webhook signature", () => {
   const secret = "sk_test_abc123";
-  const body = JSON.stringify({ event: "charge.success", data: { reference: "VPD-1", amount: 135000 } });
+  const body = JSON.stringify({ event: "charge.success", data: { reference: "WAKA-1", amount: 135000 } });
   it("accepts a correctly signed body", async () => {
     const sig = await hmacSha512Hex(secret, body);
     expect(sig).toHaveLength(128);

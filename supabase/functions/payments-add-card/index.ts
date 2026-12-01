@@ -12,9 +12,9 @@ Deno.serve(async (req) => {
   const secret = Deno.env.get("PAYSTACK_SECRET_KEY");
   if (!secret) return errorResponse("Paystack is not configured on the server", 503);
   try {
-    const reference = `VPCARD-${crypto.randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase()}`;
+    const reference = `WAKACARD-${crypto.randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase()}`;
     const init = await paystack(secret).initialize({
-      email: auth.user.email ?? `${auth.user.id}@users.vprime.app`,
+      email: auth.user.email ?? `${auth.user.id}@users.waka.app`,
       amountKobo: 5000,
       reference,
       callbackUrl: Deno.env.get("PAYSTACK_CALLBACK_URL") ?? undefined,

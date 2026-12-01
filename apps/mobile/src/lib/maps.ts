@@ -1,4 +1,4 @@
-import { decodePolyline, haversineM, searchDemoPlaces, syntheticRoute, type LatLng, type Place } from "@vprime/core";
+import { decodePolyline, haversineM, searchDemoPlaces, syntheticRoute, type LatLng, type Place } from "@waka/core";
 import { invoke } from "./supabase";
 
 /**

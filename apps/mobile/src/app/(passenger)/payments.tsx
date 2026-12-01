@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors, formatNaira } from "@vprime/core";
+import { colors, formatNaira } from "@waka/core";
 import { useQuery } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
@@ -20,7 +20,7 @@ export default function Payments() {
     <Screen>
       <Text variant="title">Payments</Text>
       <Card tone="dark">
-        <Text variant="caption" style={{ color: "rgba(255,255,255,0.55)", fontWeight: "700" }}>SPENT WITH VPRIME</Text>
+        <Text variant="caption" style={{ color: "rgba(255,255,255,0.55)", fontWeight: "700" }}>SPENT WITH WAKA</Text>
         <Text style={{ color: colors.primary, fontSize: 34, fontWeight: "800" }}>{formatNaira(spent)}</Text>
         <Text style={{ color: "rgba(255,255,255,0.7)" }}>{ctx?.payments_mode === "paystack" ? "Payments processed securely by Paystack" : "Demo mode · simulated payments"}</Text>
       </Card>

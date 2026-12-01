@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@vprime/core";
+import { colors } from "@waka/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";

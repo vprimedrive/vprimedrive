@@ -1,4 +1,4 @@
-import { colors, formatDistance, formatNaira } from "@vprime/core";
+import { colors, formatDistance, formatNaira } from "@waka/core";
 import { View } from "react-native";
 import type { TripView } from "@/hooks/use-trip";
 import { Card, KeyValue, Text } from "./ui";

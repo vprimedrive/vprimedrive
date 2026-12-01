@@ -7,7 +7,7 @@ import { rpc, supabase } from "@/lib/supabase";
 const CATEGORIES = [["general", "General"], ["payment", "Payment"], ["trip", "Trip"], ["safety", "Safety"], ["account", "Account"], ["report_user", "Report a user"]] as const;
 const FAQ = [
   ["How is my fare calculated?", "Fare = active driving seconds ÷ 60 × the per-minute rate (default ₦300). The meter runs while the vehicle moves; short stops (like traffic lights) don't interrupt it, but long stationary periods are not charged."],
-  ["Can my driver change the fare?", "No. Fares are calculated by VPrime's servers from verified GPS data. Drivers and passengers never negotiate."],
+  ["Can my driver change the fare?", "No. Fares are calculated by WAKA's servers from verified GPS data. Drivers and passengers never negotiate."],
   ["My payment failed", "You can retry from the Payments tab. You are never charged twice — every payment is verified server-side."],
   ["How do I become a driver?", "Profile → Register as a driver. Upload your documents; Driver Mode unlocks after approval."],
 ];

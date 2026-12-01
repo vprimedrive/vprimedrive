@@ -34,8 +34,8 @@ export default function LoginPage() {
     <main className="grid min-h-screen lg:grid-cols-2">
       <section className="relative hidden overflow-hidden bg-ink p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand text-lg font-black text-ink">V</div>
-          <span className="text-lg font-semibold">VPrime Drive</span>
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-white p-1"><img src="/logo-mark.png" alt="WAKA" className="h-full w-full object-contain" /></div>
+          <span className="text-lg font-semibold">WAKA</span>
         </div>
         <div>
           <p className="text-4xl font-semibold leading-tight tracking-tight">Move smarter.<br /><span className="text-brand">Pay fairly.</span></p>
@@ -46,18 +46,19 @@ export default function LoginPage() {
       </section>
       <section className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm">
+          <img src="/logo.png" alt="WAKA" className="mb-8 h-20 w-auto lg:hidden" />
           <h1 className="text-2xl font-semibold tracking-tight">Admin sign in</h1>
           <p className="mt-1 text-sm text-muted">Use an account with an administrator role.</p>
           {!configured && (
             <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in apps/admin/.env.local.</p>
           )}
           <div className="mt-6 space-y-4">
-            <label className="block"><Label>Email</Label><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@vprime.test" /></label>
+            <label className="block"><Label>Email</Label><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@waka.test" /></label>
             <label className="block"><Label>Password</Label><Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
           </div>
           {error && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           <Button type="submit" className="mt-6 h-11 w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
-          <p className="mt-6 rounded-xl bg-mint p-3 text-xs text-brand-700">Demo: admin@vprime.test / VPrime123!</p>
+          <p className="mt-6 rounded-xl bg-mint p-3 text-xs text-brand-700">Demo: admin@waka.test / WAKA123!</p>
         </form>
       </section>
     </main>

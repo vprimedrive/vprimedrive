@@ -5,7 +5,7 @@ import { Button, Card, Chip, EmptyState, Field, ListItem, Row, Screen, SectionTi
 import { useBooking } from "@/hooks/use-booking";
 import { searchPlaces } from "@/lib/maps";
 import { supabase } from "@/lib/supabase";
-import type { Place } from "@vprime/core";
+import type { Place } from "@waka/core";
 
 export default function SavedPlaces() {
   const { pickup } = useBooking();

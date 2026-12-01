@@ -1,4 +1,4 @@
-import { colors, type LatLng } from "@vprime/core";
+import { colors, type LatLng } from "@waka/core";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import type { MapPin } from "./app-map";
 export type { MapPin } from "./app-map";

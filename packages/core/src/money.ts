@@ -1,5 +1,5 @@
 /**
- * All money in VPrime Drive is stored and computed as integer kobo
+ * All money in WAKA is stored and computed as integer kobo
  * (1 Naira = 100 kobo). Never use floating point for amounts.
  */
 export type Kobo = number;

@@ -1,4 +1,4 @@
-import { createSimulator, simulatorTick, type LatLng, type SimulatorState } from "@vprime/core";
+import { createSimulator, simulatorTick, type LatLng, type SimulatorState } from "@waka/core";
 import { rpc } from "./supabase";
 
 /**

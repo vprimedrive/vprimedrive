@@ -1,27 +1,27 @@
--- VPrime Drive — demonstration data. Every account's password: VPrime123!
+-- WAKA — demonstration data. Every account's password: WAKA123!
 -- All seeded accounts are flagged is_demo so the developer simulator can act
 -- on their behalf. Do NOT run this seed against a production database.
 
 do $seed$
 declare
-  pw text := extensions.crypt('VPrime123!', extensions.gen_salt('bf'));
+  pw text := extensions.crypt('WAKA123!', extensions.gen_salt('bf'));
   u record;
 begin
   for u in select * from (values
-    ('00000000-0000-4000-a000-000000000001'::uuid, 'admin@vprime.test',   'Adaeze Okafor',     '+2348010000001'),
-    ('00000000-0000-4000-a000-000000000101'::uuid, 'chioma@vprime.test',  'Chioma Eze',        '+2348010000101'),
-    ('00000000-0000-4000-a000-000000000102'::uuid, 'tunde@vprime.test',   'Tunde Bakare',      '+2348010000102'),
-    ('00000000-0000-4000-a000-000000000103'::uuid, 'amaka@vprime.test',   'Amaka Nwosu',       '+2348010000103'),
-    ('00000000-0000-4000-a000-000000000104'::uuid, 'emeka@vprime.test',   'Emeka Obi',         '+2348010000104'),
-    ('00000000-0000-4000-a000-000000000105'::uuid, 'fatima@vprime.test',  'Fatima Bello',      '+2348010000105'),
-    ('00000000-0000-4000-a000-000000000201'::uuid, 'musa@vprime.test',    'Musa Abdullahi',    '+2348010000201'),
-    ('00000000-0000-4000-a000-000000000202'::uuid, 'ngozi@vprime.test',   'Ngozi Adeyemi',     '+2348010000202'),
-    ('00000000-0000-4000-a000-000000000203'::uuid, 'segun@vprime.test',   'Segun Olawale',     '+2348010000203'),
-    ('00000000-0000-4000-a000-000000000204'::uuid, 'kelechi@vprime.test', 'Kelechi Uche',      '+2348010000204'),
-    ('00000000-0000-4000-a000-000000000205'::uuid, 'bola@vprime.test',    'Bola Ahmed',        '+2348010000205'),
-    ('00000000-0000-4000-a000-000000000206'::uuid, 'ibrahim@vprime.test', 'Ibrahim Sule',      '+2348010000206'),
-    ('00000000-0000-4000-a000-000000000207'::uuid, 'yemi@vprime.test',    'Yemi Alade',        '+2348010000207'),
-    ('00000000-0000-4000-a000-000000000301'::uuid, 'dayo@vprime.test',    'Dayo Ogunleye',     '+2348010000301')
+    ('00000000-0000-4000-a000-000000000001'::uuid, 'admin@waka.test',   'Adaeze Okafor',     '+2348010000001'),
+    ('00000000-0000-4000-a000-000000000101'::uuid, 'chioma@waka.test',  'Chioma Eze',        '+2348010000101'),
+    ('00000000-0000-4000-a000-000000000102'::uuid, 'tunde@waka.test',   'Tunde Bakare',      '+2348010000102'),
+    ('00000000-0000-4000-a000-000000000103'::uuid, 'amaka@waka.test',   'Amaka Nwosu',       '+2348010000103'),
+    ('00000000-0000-4000-a000-000000000104'::uuid, 'emeka@waka.test',   'Emeka Obi',         '+2348010000104'),
+    ('00000000-0000-4000-a000-000000000105'::uuid, 'fatima@waka.test',  'Fatima Bello',      '+2348010000105'),
+    ('00000000-0000-4000-a000-000000000201'::uuid, 'musa@waka.test',    'Musa Abdullahi',    '+2348010000201'),
+    ('00000000-0000-4000-a000-000000000202'::uuid, 'ngozi@waka.test',   'Ngozi Adeyemi',     '+2348010000202'),
+    ('00000000-0000-4000-a000-000000000203'::uuid, 'segun@waka.test',   'Segun Olawale',     '+2348010000203'),
+    ('00000000-0000-4000-a000-000000000204'::uuid, 'kelechi@waka.test', 'Kelechi Uche',      '+2348010000204'),
+    ('00000000-0000-4000-a000-000000000205'::uuid, 'bola@waka.test',    'Bola Ahmed',        '+2348010000205'),
+    ('00000000-0000-4000-a000-000000000206'::uuid, 'ibrahim@waka.test', 'Ibrahim Sule',      '+2348010000206'),
+    ('00000000-0000-4000-a000-000000000207'::uuid, 'yemi@waka.test',    'Yemi Alade',        '+2348010000207'),
+    ('00000000-0000-4000-a000-000000000301'::uuid, 'dayo@waka.test',    'Dayo Ogunleye',     '+2348010000301')
   ) as t(id, email, full_name, phone)
   loop
     insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -52,7 +52,7 @@ insert into public.app_settings (key, value, description) values
   ('support_phone', '"+234 800 000 0000"', 'Shown in Help & Support.'),
   ('emergency_number', '"112"', 'Nigeria emergency line shown in the SOS sheet.'),
   ('notifications', '{"push_enabled":true,"email_admin_alerts":false}', 'Notification channels.'),
-  ('app', '{"name":"VPrime Drive","tagline":"Move smarter. Pay fairly.","currency":"NGN"}', 'General application settings.')
+  ('app', '{"name":"WAKA","tagline":"Move smarter. Pay fairly.","currency":"NGN"}', 'General application settings.')
 on conflict (key) do nothing;
 
 -- Service areas
@@ -224,13 +224,13 @@ begin
 
       if outcome = 'failed_then_paid' then
         insert into public.payments (trip_id, passenger_id, amount_kobo, provider, reference, status, failure_reason, created_at)
-        values (tid, p, (fb ->> 'total_kobo')::bigint, 'simulated', 'VPD-SEED-F' || lpad(i::text, 4, '0'), 'pending', null, started + interval '40 minutes');
-        perform public.finalize_payment('VPD-SEED-F' || lpad(i::text, 4, '0'), false, null, '{"simulated":true}', 'Insufficient funds');
+        values (tid, p, (fb ->> 'total_kobo')::bigint, 'simulated', 'WAKA-SEED-F' || lpad(i::text, 4, '0'), 'pending', null, started + interval '40 minutes');
+        perform public.finalize_payment('WAKA-SEED-F' || lpad(i::text, 4, '0'), false, null, '{"simulated":true}', 'Insufficient funds');
       end if;
       insert into public.payments (trip_id, passenger_id, amount_kobo, provider, reference, created_at)
-      values (tid, p, (fb ->> 'total_kobo')::bigint, 'simulated', 'VPD-SEED-' || lpad(i::text, 4, '0'), started + interval '41 minutes')
+      values (tid, p, (fb ->> 'total_kobo')::bigint, 'simulated', 'WAKA-SEED-' || lpad(i::text, 4, '0'), started + interval '41 minutes')
       returning id into pid;
-      perform public.finalize_payment('VPD-SEED-' || lpad(i::text, 4, '0'), true, (fb ->> 'total_kobo')::bigint, '{"simulated":true,"seed":true}', null, 'card');
+      perform public.finalize_payment('WAKA-SEED-' || lpad(i::text, 4, '0'), true, (fb ->> 'total_kobo')::bigint, '{"simulated":true,"seed":true}', null, 'card');
 
       -- backdate the ledger to the trip time
       update public.payments set paid_at = started + make_interval(secs => (active + stationary) / 1000.0 + 60) where id = pid;
@@ -310,7 +310,7 @@ from public.trips t where t.status = 'completed' order by t.completed_at desc of
 -- Welcome notifications (clear the noise generated while seeding history)
 delete from public.notifications;
 insert into public.notifications (user_id, type, title, body)
-select id, 'welcome', 'Welcome to VPrime Drive', 'Move smarter. Pay fairly. Fares are calculated automatically — no haggling.'
+select id, 'welcome', 'Welcome to WAKA', 'Move smarter. Pay fairly. Fares are calculated automatically — no haggling.'
 from public.profiles;
 insert into public.notifications (user_id, type, title, body, data) values
   ('00000000-0000-4000-a000-000000000001', 'driver_registration', 'New driver application', 'Kelechi Uche submitted a driver application.', '{"driver_id":"00000000-0000-4000-a000-000000000204"}');

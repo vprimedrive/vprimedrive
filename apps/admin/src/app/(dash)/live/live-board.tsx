@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { extrapolateActiveMs, formatDuration, meteredFareKobo } from "@vprime/core";
+import { extrapolateActiveMs, formatDuration, meteredFareKobo } from "@waka/core";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { MapView, type MapMarker } from "@/components/map";
 import { Badge, Card, CardHeader, Empty, StatusBadge, Table, Td, Th } from "@/components/ui";

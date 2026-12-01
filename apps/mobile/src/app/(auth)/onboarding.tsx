@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@vprime/core";
+import { colors } from "@waka/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -47,7 +47,7 @@ export default function Onboarding() {
         <Button title="Continue" onPress={() => setStep(1)} disabled={name.trim().length < 2} />
       </>}
       {step === 1 && <>
-        <Text variant="title">How will you use VPrime?</Text>
+        <Text variant="title">How will you use WAKA?</Text>
         {MODES.map((m) => (
           <Pressable key={m.id} onPress={() => setMode(m.id)} style={{ flexDirection: "row", gap: 14, padding: 16, borderRadius: 18, borderWidth: 2, borderColor: mode === m.id ? colors.primary : colors.line, backgroundColor: mode === m.id ? colors.mint : colors.white }}>
             <Ionicons name={m.icon} size={26} color={colors.dark} />
@@ -63,7 +63,7 @@ export default function Onboarding() {
         {[
           ["speedometer", "A GPS meter runs only while the car is moving."],
           ["pause-circle", "Brief traffic-light stops are free of interruptions; long stops pause the meter."],
-          ["cash", "The fare is calculated by VPrime — no negotiating with drivers."],
+          ["cash", "The fare is calculated by WAKA — no negotiating with drivers."],
           ["location", "We'll ask for location access to find drivers near you."],
         ].map(([i, t]) => <View key={t} style={{ flexDirection: "row", gap: 12 }}><Ionicons name={i as never} size={22} color={colors.primaryDeep} /><Text style={{ flex: 1 }}>{t}</Text></View>)}
         <Button title={mode === "passenger" ? "Start riding" : "Continue to driver registration"} onPress={finish} loading={busy} />

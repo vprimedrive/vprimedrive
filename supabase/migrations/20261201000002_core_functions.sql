@@ -1,4 +1,4 @@
--- VPrime Drive — helpers, movement meter, fare maths, account bootstrap.
+-- WAKA — helpers, movement meter, fare maths, account bootstrap.
 
 alter table public.profiles add column is_demo boolean not null default false;
 

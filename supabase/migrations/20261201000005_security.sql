@@ -1,4 +1,4 @@
--- VPrime Drive — Row Level Security, privileges, storage, realtime.
+-- WAKA — Row Level Security, privileges, storage, realtime.
 -- Principle: clients READ through RLS and WRITE only through RPCs, except a
 -- handful of harmless self-service tables (saved places, notifications read
 -- state, payment method removal).
@@ -206,7 +206,7 @@ end $rt$;
 do $cron$
 begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    perform cron.schedule('vprime-expire-offers', '* * * * *', 'select public.expire_stale_offers()');
+    perform cron.schedule('waka-expire-offers', '* * * * *', 'select public.expire_stale_offers()');
   end if;
 exception when others then
   raise notice 'pg_cron schedule skipped: %', sqlerrm;

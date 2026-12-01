@@ -1,4 +1,4 @@
-import { colors } from "@vprime/core";
+import { colors } from "@waka/core";
 import { router } from "expo-router";
 import { Alert } from "react-native";
 import { ModeSwitcher } from "@/components/mode-switcher";
@@ -43,7 +43,7 @@ export function ProfileScreen({ mode }: { mode: "passenger" | "driver" }) {
       </Card>
       {mode === "passenger" && (!ds || ds === "incomplete" || ds === "rejected") && (
         <Card tone="mint" onPress={() => router.push("/driver-register")}>
-          <Text variant="heading">Earn with VPrime</Text>
+          <Text variant="heading">Earn with WAKA</Text>
           <Text>Register as a driver with the same account. Fares are set by the meter — no haggling.</Text>
         </Card>
       )}
@@ -54,7 +54,7 @@ export function ProfileScreen({ mode }: { mode: "passenger" | "driver" }) {
         {DEV_TOOLS && <ListItem icon="construct-outline" title="Developer tools" subtitle="Simulation controls (demo only)" onPress={() => router.push("/dev")} />}
         <ListItem icon="log-out-outline" title="Log out" danger onPress={() => Alert.alert("Log out?", "", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: async () => { await supabase.auth.signOut(); router.replace("/welcome"); } }])} />
       </Card>
-      <Text variant="caption" style={{ textAlign: "center", color: colors.muted }}>VPrime Drive · Move smarter. Pay fairly.</Text>
+      <Text variant="caption" style={{ textAlign: "center", color: colors.muted }}>WAKA · Move smarter. Pay fairly.</Text>
     </Screen>
   );
 }

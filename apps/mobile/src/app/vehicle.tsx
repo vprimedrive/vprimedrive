@@ -1,4 +1,4 @@
-import { colors, VEHICLE_CATEGORY_LABEL, type VehicleCategory } from "@vprime/core";
+import { colors, VEHICLE_CATEGORY_LABEL, type VehicleCategory } from "@waka/core";
 import { router } from "expo-router";
 import { Image } from "expo-image";
 import { Banner, Button, Card, KeyValue, Screen, Text } from "@/components/ui";

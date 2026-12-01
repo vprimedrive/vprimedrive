@@ -1,4 +1,5 @@
-import { colors } from "@vprime/core";
+import { colors } from "@waka/core";
+import { Image } from "expo-image";
 import { Redirect } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
@@ -18,7 +19,7 @@ export default function Entry() {
   if (!isConfigured) {
     return (
       <Screen>
-        <Text variant="title">VPrime Drive</Text>
+        <Text variant="title">WAKA</Text>
         <Banner tone="warning" title="Backend not configured">Copy apps/mobile/.env.example to .env and set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY, then restart Expo.</Banner>
       </Screen>
     );
@@ -28,7 +29,7 @@ export default function Entry() {
   if (ctx.error) {
     return (
       <Screen>
-        <Banner tone="danger" title="Could not reach VPrime">{ctx.error.message}</Banner>
+        <Banner tone="danger" title="Could not reach WAKA">{ctx.error.message}</Banner>
         <Button title="Try again" onPress={() => ctx.refetch()} />
         <Button title="Sign out" variant="ghost" onPress={() => supabase.auth.signOut()} />
       </Screen>
@@ -44,12 +45,9 @@ export default function Entry() {
 
 export function Splash() {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
-      <View style={{ width: 84, height: 84, borderRadius: 26, backgroundColor: colors.dark, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ color: colors.primary, fontSize: 44, fontWeight: "900" }}>V</Text>
-      </View>
-      <Text style={{ color: colors.dark, fontSize: 24, fontWeight: "800", marginTop: 18 }}>VPrime Drive</Text>
-      <Text style={{ color: colors.dark, opacity: 0.7, marginTop: 4 }}>Move smarter. Pay fairly.</Text>
+    <View style={{ flex: 1, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" }}>
+      <Image source={require("../../assets/images/logo.png")} style={{ width: 220, height: 175 }} contentFit="contain" accessibilityLabel="WAKA" />
+      <Text style={{ color: colors.muted, marginTop: 12 }}>Move smarter. Pay fairly.</Text>
     </View>
   );
 }

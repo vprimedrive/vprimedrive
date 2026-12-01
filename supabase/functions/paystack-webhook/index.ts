@@ -1,4 +1,4 @@
-// Paystack → VPrime webhook. Configure in Paystack Dashboard → Settings →
+// Paystack → WAKA webhook. Configure in Paystack Dashboard → Settings →
 // API Keys & Webhooks: https://<project>.supabase.co/functions/v1/paystack-webhook
 // Deploy with --no-verify-jwt (Paystack doesn't send a Supabase JWT); the
 // HMAC signature is what authenticates the request.

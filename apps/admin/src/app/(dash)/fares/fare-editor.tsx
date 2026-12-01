@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { computeFareBreakdown, fareConfigFromRow, formatNaira } from "@vprime/core";
+import { computeFareBreakdown, fareConfigFromRow, formatNaira } from "@waka/core";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Button, Card, CardHeader, Input, Label, Textarea } from "@/components/ui";
 

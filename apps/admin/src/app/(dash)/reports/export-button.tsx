@@ -15,11 +15,11 @@ export function ExportButton({ days }: { days: number }) {
     if (error || !data) return alert(error?.message ?? "Export failed");
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const rows = [["date", "type", "direction", "amount_ngn", "account", "description", "trip_id", "payment_id"],
-      ...data.map((r) => [r.created_at, r.type, r.direction, (r.amount_kobo / 100).toFixed(2), r.user_name ?? "VPrime platform", r.description, r.trip_id, r.payment_id])];
+      ...data.map((r) => [r.created_at, r.type, r.direction, (r.amount_kobo / 100).toFixed(2), r.user_name ?? "WAKA platform", r.description, r.trip_id, r.payment_id])];
     const blob = new Blob([rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `vprime-ledger-${days}d.csv`;
+    a.download = `waka-ledger-${days}d.csv`;
     a.click();
   }
   return <Button variant="outline" onClick={run} disabled={busy}>{busy ? "Exporting…" : "Export ledger (CSV)"}</Button>;

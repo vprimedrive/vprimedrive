@@ -1,4 +1,4 @@
--- Minimal emulation of the pieces of a Supabase database that the VPrime
+-- Minimal emulation of the pieces of a Supabase database that the WAKA
 -- migrations depend on, so they can be tested with plain PostgreSQL+PostGIS.
 -- NOT used in a real Supabase project.
 create role anon nologin;
@@ -61,7 +61,7 @@ $$;
 
 grant usage on schema public, auth, extensions, storage to anon, authenticated, service_role;
 grant execute on function auth.uid() to public;
--- Supabase grants these by default; the VPrime security migration narrows them.
+-- Supabase grants these by default; the WAKA security migration narrows them.
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;

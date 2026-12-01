@@ -1,4 +1,4 @@
-import { colors } from "@vprime/core";
+import { colors } from "@waka/core";
 import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";

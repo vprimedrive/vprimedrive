@@ -68,7 +68,7 @@ export default function DevPanel() {
           <Button key={a.email} size="sm" variant={ctx?.profile.email === a.email ? "dark" : "outline"} title={a.label} loading={busy === a.email}
             onPress={() => run(a.email, async () => { simulator.stop(); await supabase.auth.signOut(); const { error } = await supabase.auth.signInWithPassword({ email: a.email, password: DEMO_PASSWORD }); if (error) throw error; await refetch(); router.replace("/"); })} />
         ))}
-        <Text variant="caption">Password for all demo accounts: {DEMO_PASSWORD}. Admin dashboard: admin@vprime.test</Text>
+        <Text variant="caption">Password for all demo accounts: {DEMO_PASSWORD}. Admin dashboard: admin@waka.test</Text>
       </Card>
     </Screen>
   );

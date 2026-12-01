@@ -1,4 +1,4 @@
-import { colors, formatDistance, formatDuration, formatNaira } from "@vprime/core";
+import { colors, formatDistance, formatDuration, formatNaira } from "@waka/core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Share, TextInput, View } from "react-native";
@@ -22,7 +22,7 @@ export default function TripDetails() {
   function shareReceipt() {
     const b = q.data!.breakdown;
     Share.share({ message: [
-      "VPrime Drive — Receipt", `Trip ${t.id.slice(0, 8).toUpperCase()} · ${fmt(t.completed_at ?? t.ended_at)}`,
+      "WAKA — Receipt", `Trip ${t.id.slice(0, 8).toUpperCase()} · ${fmt(t.completed_at ?? t.ended_at)}`,
       `From: ${t.pickup_address}`, `To: ${t.dropoff_address}`,
       b ? `Active driving: ${formatDuration(b.active_ms)} @ ${formatNaira(b.rate_per_minute_kobo)}/min = ${formatNaira(b.metered_fare_kobo)}` : "",
       b?.waiting_fee_kobo ? `Waiting: ${formatNaira(b.waiting_fee_kobo)}` : "", b?.booking_fee_kobo ? `Booking fee: ${formatNaira(b.booking_fee_kobo)}` : "",

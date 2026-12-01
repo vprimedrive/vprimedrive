@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors, formatNaira } from "@vprime/core";
+import { colors, formatNaira } from "@waka/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
@@ -100,7 +100,7 @@ export default function Pay() {
       ))}
       <Pressable onPress={() => setMethodId(null)}>
         <Card style={{ borderWidth: selected === null ? 2 : 1, borderColor: selected === null ? colors.primary : colors.line }}>
-          <Row><Ionicons name="lock-closed" size={20} color={colors.dark} /><View style={{ flex: 1 }}><Text variant="label">{simulated ? "Demo checkout" : "New card, bank transfer or USSD"}</Text><Text variant="caption">{simulated ? "Simulated secure checkout" : "Secure Paystack checkout — VPrime never sees your card details"}</Text></View>
+          <Row><Ionicons name="lock-closed" size={20} color={colors.dark} /><View style={{ flex: 1 }}><Text variant="label">{simulated ? "Demo checkout" : "New card, bank transfer or USSD"}</Text><Text variant="caption">{simulated ? "Simulated secure checkout" : "Secure Paystack checkout — WAKA never sees your card details"}</Text></View>
             {selected === null && <Ionicons name="checkmark-circle" size={22} color={colors.primaryDeep} />}</Row>
         </Card>
       </Pressable>

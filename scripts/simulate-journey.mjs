@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * End-to-end VPrime Drive journey against a real Supabase backend, using the
+ * End-to-end WAKA journey against a real Supabase backend, using the
  * same public API the apps use (anon key + user sessions, no service role):
  *
  *   register passenger → approve a driver → driver online → request ride →
@@ -10,8 +10,8 @@
  *
  * Usage:
  *   SUPABASE_URL=... SUPABASE_ANON_KEY=... node scripts/simulate-journey.mjs [--move 30 --stop 20 --move2 20]
- * Requires the demo seed (admin@vprime.test etc.) and simulation_enabled = true.
- * Note: it approves the seeded pending driver (kelechi@vprime.test) the first time.
+ * Requires the demo seed (admin@waka.test etc.) and simulation_enabled = true.
+ * Note: it approves the seeded pending driver (kelechi@waka.test) the first time.
  */
 import { createClient } from "@supabase/supabase-js";
 
@@ -20,7 +20,7 @@ const KEY = process.env.SUPABASE_ANON_KEY ?? process.env.EXPO_PUBLIC_SUPABASE_AN
 if (!URL || !KEY) { console.error("Set SUPABASE_URL and SUPABASE_ANON_KEY"); process.exit(1); }
 const arg = (name, d) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const MOVE1 = arg("move", 30), STOP = arg("stop", 20), MOVE2 = arg("move2", 20), SPEED = arg("speed", 10);
-const PASSWORD = "VPrime123!";
+const PASSWORD = "WAKA123!";
 const naira = (k) => `₦${(Number(k) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const step = (n, msg) => console.log(`\n\x1b[32m[${n}]\x1b[0m ${msg}`);
@@ -47,21 +47,21 @@ async function main() {
   const { data: su, error: suErr } = await passenger.auth.signUp({ email, password: PASSWORD, options: { data: { full_name: "Journey Rider" } } });
   let rider = passenger;
   if (suErr || !su.session) {
-    console.log(`  Sign-up needs email confirmation on this project (${suErr?.message ?? "no session"}); using chioma@vprime.test instead.`);
-    rider = await session("chioma@vprime.test");
+    console.log(`  Sign-up needs email confirmation on this project (${suErr?.message ?? "no session"}); using chioma@waka.test instead.`);
+    rider = await session("chioma@waka.test");
   } else {
     await call(rider, "complete_onboarding", { p_full_name: "Journey Rider", p_phone: "+2348000000000", p_intended_mode: "passenger" });
     console.log(`  Registered ${email}`);
   }
 
   step(2, "Approve a driver (admin dashboard action)");
-  const admin = await session("admin@vprime.test");
-  const { data: kel } = await admin.from("v_drivers").select("user_id,status,full_name").eq("email", "kelechi@vprime.test").single();
+  const admin = await session("admin@waka.test");
+  const { data: kel } = await admin.from("v_drivers").select("user_id,status,full_name").eq("email", "kelechi@waka.test").single();
   if (kel.status === "pending_review") { await call(admin, "admin_review_driver", { p_driver_id: kel.user_id, p_action: "approve" }); console.log(`  Approved ${kel.full_name}`); }
   else console.log(`  ${kel.full_name} is already ${kel.status}`);
 
   step(3, "Driver goes online");
-  const driver = await session("kelechi@vprime.test");
+  const driver = await session("kelechi@waka.test");
   await call(driver, "driver_set_online", { p_online: true, p_lat: PICKUP.lat + 0.004, p_lng: PICKUP.lng + 0.002 });
   console.log("  Online near the pickup point");
 
@@ -114,7 +114,7 @@ async function main() {
 
   step(10, "Admin dashboard sees the completed transaction");
   const { data: tx } = await admin.from("v_transactions").select("type,direction,amount_kobo,user_name").eq("trip_id", trip_id);
-  tx.forEach((t) => console.log(`  ${t.type.padEnd(15)} ${t.direction.padEnd(6)} ${naira(t.amount_kobo).padStart(10)}  ${t.user_name ?? "VPrime platform"}`));
+  tx.forEach((t) => console.log(`  ${t.type.padEnd(15)} ${t.direction.padEnd(6)} ${naira(t.amount_kobo).padStart(10)}  ${t.user_name ?? "WAKA platform"}`));
   await call(driver, "driver_set_online", { p_online: false });
   console.log("\n\x1b[32mJourney complete.\x1b[0m Open the admin dashboard → Rides to see the trip, GPS trace and ledger.");
 }

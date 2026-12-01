@@ -1,5 +1,5 @@
 {
-  "name": "@vprime/core",
+  "name": "@waka/core",
   "version": "0.1.0",
   "private": true,
   "main": "src/index.ts",

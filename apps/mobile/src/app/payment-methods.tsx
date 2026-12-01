@@ -32,7 +32,7 @@ export default function PaymentMethods() {
   return (
     <Screen>
       <Text variant="title">Payment methods</Text>
-      <Banner tone="info" icon="lock-closed">VPrime never stores your card number or CVV. Cards are tokenised by Paystack; we keep only the brand, last 4 digits and expiry.</Banner>
+      <Banner tone="info" icon="lock-closed">WAKA never stores your card number or CVV. Cards are tokenised by Paystack; we keep only the brand, last 4 digits and expiry.</Banner>
       {!list.data?.length ? <EmptyState icon="card-outline" title="No saved cards" body="Add a card for one-tap payment after each trip." /> : (
         <Card style={{ paddingVertical: 4 }}>
           {list.data.map((m: any) => (

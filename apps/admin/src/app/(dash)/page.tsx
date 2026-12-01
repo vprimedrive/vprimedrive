@@ -61,7 +61,7 @@ export default async function Overview() {
                 {txRes.data.map((t) => (
                   <tr key={t.id}>
                     <Td><StatusBadge status={t.type} /></Td>
-                    <Td>{t.user_name ?? "VPrime platform"}</Td>
+                    <Td>{t.user_name ?? "WAKA platform"}</Td>
                     <Td className={`tabular text-right font-medium ${t.direction === "credit" ? "text-brand-700" : "text-ink"}`}>{t.direction === "credit" ? "+" : "−"}{naira(t.amount_kobo)}</Td>
                     <Td className="text-muted">{relative(t.created_at)}</Td>
                   </tr>

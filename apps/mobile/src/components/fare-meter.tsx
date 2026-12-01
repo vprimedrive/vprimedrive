@@ -1,4 +1,4 @@
-import { colors, extrapolateActiveMs, formatDistance, formatDuration, formatNaira, meteredFareKobo, type MeterState } from "@vprime/core";
+import { colors, extrapolateActiveMs, formatDistance, formatDuration, formatNaira, meteredFareKobo, type MeterState } from "@waka/core";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Row, StatusChip, Text } from "./ui";

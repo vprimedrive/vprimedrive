@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors, DOCUMENT_LABEL, VEHICLE_CATEGORY_LABEL, type DocumentType, type VehicleCategory } from "@vprime/core";
+import { colors, DOCUMENT_LABEL, VEHICLE_CATEGORY_LABEL, type DocumentType, type VehicleCategory } from "@waka/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -107,7 +107,7 @@ export default function DriverRegister() {
       </>}
       {step === 3 && <>
         <Text variant="title">Upload documents</Text>
-        <Text>Clear photos or scans. Documents are private — only VPrime reviewers can see them.</Text>
+        <Text>Clear photos or scans. Documents are private — only WAKA reviewers can see them.</Text>
         {allDocs.map((t) => {
           const d = has(t);
           return (

@@ -6,7 +6,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
 PORT="${PGPORT_TEST:-54329}"
-DATA="$(mktemp -d /tmp/vprime-pg-XXXX)"
+DATA="$(mktemp -d /tmp/waka-pg-XXXX)"
 RUNAS=""
 if [ "$(id -u)" = "0" ]; then chown postgres "$DATA"; RUNAS="runuser -u postgres --"; fi
 

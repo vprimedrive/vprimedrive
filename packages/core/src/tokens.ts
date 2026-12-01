@@ -1,4 +1,4 @@
-/** VPrime brand design tokens, shared by the mobile app and the admin dashboard. */
+/** WAKA brand design tokens, shared by the mobile app and the admin dashboard. */
 export const colors = {
   primary: "#06CF9C",
   primaryPressed: "#05B488",

@@ -1,5 +1,5 @@
 {
-  "name": "@vprime/admin",
+  "name": "@waka/admin",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,7 +11,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
-    "@vprime/core": "workspace:*",
+    "@waka/core": "workspace:*",
     "leaflet": "^1.9.4",
     "lucide-react": "latest",
     "next": "^16.4.6",

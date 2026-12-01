@@ -1,4 +1,4 @@
--- VPrime Drive — core schema
+-- WAKA — core schema
 -- Money is always integer kobo (bigint). Durations in ms (bigint) or seconds (int).
 
 create extension if not exists postgis with schema extensions;

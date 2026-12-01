@@ -16,7 +16,7 @@ export default async function Passengers({ searchParams }: { searchParams: Promi
   const { data, error } = await q;
   return (
     <>
-      <PageHeader title="Passengers" subtitle="Everyone who rides with VPrime Drive." />
+      <PageHeader title="Passengers" subtitle="Everyone who rides with WAKA." />
       <ErrorNote error={error} />
       <Card>
         <Suspense><Filters search="Search name, email or phone…" selects={[{ name: "status", label: "Account", options: [["active", "Active"], ["suspended", "Suspended"]] }]} /></Suspense>

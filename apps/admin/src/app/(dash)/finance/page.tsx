@@ -62,7 +62,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
               <tr key={t.id}>
                 <Td className="text-muted">{dateTime(t.created_at)}</Td>
                 <Td><StatusBadge status={t.type} /></Td>
-                <Td>{t.user_name ?? <span className="font-medium">VPrime platform</span>}</Td>
+                <Td>{t.user_name ?? <span className="font-medium">WAKA platform</span>}</Td>
                 <Td className="max-w-[320px] truncate text-muted">{t.description}</Td>
                 <Td>{t.trip_id ? <Link className="font-mono text-xs text-brand-700" href={`/rides/${t.trip_id}`}>{shortId(t.trip_id)}</Link> : "—"}</Td>
                 <Td className={`tabular text-right font-medium ${t.direction === "credit" ? "text-brand-700" : ""}`}>{t.direction === "credit" ? "+" : "−"}{naira(t.amount_kobo)}</Td>

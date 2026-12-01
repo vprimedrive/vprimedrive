@@ -1,9 +1,9 @@
 import * as Location from "expo-location";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { LatLng } from "@vprime/core";
+import type { LatLng } from "@waka/core";
 import { DEMO_LOCATION, DEV_TOOLS } from "./config";
 
-const KEY = "vprime.demoLocation";
+const KEY = "waka.demoLocation";
 let demoOverride: boolean | null = null;
 
 /** Demo location mode keeps the experience in Lagos when testing elsewhere. */

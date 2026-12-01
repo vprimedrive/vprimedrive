@@ -1,4 +1,4 @@
-import { colors, formatNaira } from "@vprime/core";
+import { colors, formatNaira } from "@waka/core";
 import { useQuery } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";

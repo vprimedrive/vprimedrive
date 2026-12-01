@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DOCUMENT_LABEL, type DocumentType } from "@vprime/core";
+import { DOCUMENT_LABEL, type DocumentType } from "@waka/core";
 import { requireAdmin } from "@/lib/admin";
 import { Badge, Card, CardHeader, Empty, KV, PageHeader, Stat, StatusBadge, Table, Td, Th } from "@/components/ui";
 import { RpcAction } from "@/components/rpc-action";

@@ -1,4 +1,4 @@
--- VPrime Drive — administrator RPCs. Every one checks the admin role and
+-- WAKA — administrator RPCs. Every one checks the admin role and
 -- writes to audit_logs.
 
 create or replace function public.admin_review_driver(p_driver_id uuid, p_action text, p_reason text default null)
@@ -242,8 +242,8 @@ begin
   if t.status not in ('accepted', 'arrived', 'in_progress') then raise exception 'Only active trips can be cancelled'; end if;
   update public.trips set status = 'cancelled', cancelled_at = now(), cancelled_by = uid, cancel_reason = 'Admin: ' || p_reason where id = t.id;
   update public.ride_requests set status = 'cancelled' where id = t.ride_request_id;
-  perform public.notify_user(t.passenger_id, 'ride_cancelled', 'Ride cancelled by VPrime support', p_reason, jsonb_build_object('trip_id', t.id));
-  perform public.notify_user(t.driver_id, 'ride_cancelled', 'Ride cancelled by VPrime support', p_reason, jsonb_build_object('trip_id', t.id));
+  perform public.notify_user(t.passenger_id, 'ride_cancelled', 'Ride cancelled by WAKA support', p_reason, jsonb_build_object('trip_id', t.id));
+  perform public.notify_user(t.driver_id, 'ride_cancelled', 'Ride cancelled by WAKA support', p_reason, jsonb_build_object('trip_id', t.id));
   perform public.log_trip_event(t.id, 'admin_cancelled', jsonb_build_object('reason', p_reason));
   perform public.log_audit('trip.cancel', 'trip', t.id::text, jsonb_build_object('status', t.status), jsonb_build_object('status', 'cancelled', 'reason', p_reason));
 end $$;

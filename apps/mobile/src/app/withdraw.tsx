@@ -1,4 +1,4 @@
-import { colors, formatNaira } from "@vprime/core";
+import { colors, formatNaira } from "@waka/core";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert } from "react-native";
@@ -34,7 +34,7 @@ export default function Withdraw() {
       <Field label="Bank" value={f.bank} onChangeText={(v) => setF({ ...f, bank: v })} placeholder="e.g. GTBank" />
       <Field label="Account number" value={f.account} onChangeText={(v) => setF({ ...f, account: v.replace(/\D/g, "") })} keyboardType="number-pad" maxLength={10} error={f.account && f.account.length !== 10 ? "NUBAN account numbers have 10 digits" : null} />
       <Field label="Account name" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} />
-      <Banner tone="info">Payouts are reviewed by VPrime finance and sent to your bank account. Every payout is recorded in your transaction history.</Banner>
+      <Banner tone="info">Payouts are reviewed by WAKA finance and sent to your bank account. Every payout is recorded in your transaction history.</Banner>
       <Button title={`Withdraw ${amountKobo ? formatNaira(amountKobo) : ""}`} onPress={submit} loading={busy} disabled={amountKobo < 100000 || amountKobo > available || f.account.length !== 10 || !f.bank || !f.name} />
       <SectionTitle>Withdrawal history</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>

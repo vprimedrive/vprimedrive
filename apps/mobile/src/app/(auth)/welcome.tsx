@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@vprime/core";
+import { colors } from "@waka/core";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -20,8 +21,8 @@ export default function Welcome() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.dark }}>
       <View style={{ flex: 1, padding: 24, justifyContent: "space-between" }}>
-        <Row><View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}><Text style={{ fontWeight: "900", fontSize: 22, color: colors.dark }}>V</Text></View>
-          <Text style={{ color: colors.white, fontWeight: "800", fontSize: 18 }}>VPrime Drive</Text></Row>
+        <Row><View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.white, alignItems: "center", justifyContent: "center", padding: 4 }}><Image source={require("../../../assets/images/logo-mark.png")} style={{ width: 36, height: 36 }} contentFit="contain" /></View>
+          <Text style={{ color: colors.white, fontWeight: "800", fontSize: 18 }}>WAKA</Text></Row>
         <View style={{ gap: 18 }}>
           <Text style={{ color: colors.white, fontSize: 42, fontWeight: "800", letterSpacing: -1.5, lineHeight: 46 }}>Move smarter.{"\n"}<Text style={{ color: colors.primary, fontSize: 42, fontWeight: "800" }}>Pay fairly.</Text></Text>
           {[
