@@ -1,0 +1,16 @@
+{
+  "name": "vprimedrive",
+  "private": true,
+  "version": "0.1.0",
+  "description": "VPrime Drive — ride-hailing with a GPS-powered, non-negotiable fare meter.",
+  "packageManager": "pnpm@10.11.0",
+  "scripts": {
+    "test": "pnpm --filter @vprime/core test && bash supabase/tests/run.sh",
+    "test:core": "pnpm --filter @vprime/core test",
+    "test:db": "bash supabase/tests/run.sh",
+    "admin": "pnpm --filter @vprime/admin dev",
+    "mobile": "pnpm --filter @vprime/mobile start",
+    "simulate": "node scripts/simulate-journey.mjs",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
