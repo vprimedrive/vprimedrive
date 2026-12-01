@@ -379,10 +379,11 @@ end $$;
 
 -- Service only: transfer initiated with Paystack.
 create or replace function public.withdrawal_mark_processing(p_withdrawal_id uuid, p_transfer_code text)
-returns void language sql security definer set search_path = public, pg_temp as $$
+returns void language plpgsql security definer set search_path = public, pg_temp as $$
+begin
   update public.withdrawal_requests set status = 'processing', transfer_code = p_transfer_code, provider = 'paystack'
   where id = p_withdrawal_id and status in ('pending', 'approved');
-$$;
+end $$;
 
 -- Service only: idempotent completion from webhook (transfer.success / failed / reversed).
 create or replace function public.complete_withdrawal_transfer(p_reference text, p_success boolean, p_reason text default null)
