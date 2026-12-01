@@ -30,5 +30,6 @@ for t in "$HERE"/*.test.sql; do
   echo "test     $(basename "$t")"
   if ! "${PSQL[@]}" -f "$t"; then status=1; fi
 done
+for extra in ${EXTRA_SQL:-}; do "${PSQL[@]}" -f "$extra"; done
 if [ "${KEEP_DB:-}" = "1" ]; then echo "KEEP_DB set — press enter to stop"; read -r; fi
 exit $status

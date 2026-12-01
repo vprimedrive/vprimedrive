@@ -48,3 +48,19 @@ begin
 end $$;
 reset role;
 \echo 'all simulator tests passed'
+
+-- Views must not widen access (security_invoker)
+set role authenticated;
+do $$ begin
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-000000000105","role":"authenticated"}', false);
+  perform set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000105', false);
+  if (select count(*) from public.v_trips where passenger_id <> '00000000-0000-4000-a000-000000000105') > 0 then raise exception 'FAIL: v_trips leaked'; end if;
+  if (select count(*) from public.v_passengers) <> 1 then raise exception 'FAIL: v_passengers leaked'; end if;
+  if (select count(*) from public.v_audit_logs) <> 0 then raise exception 'FAIL: v_audit_logs leaked'; end if;
+  raise notice 'ok - views respect RLS for non-admins';
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-000000000001","role":"authenticated"}', false);
+  perform set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000001', false);
+  if (select count(*) from public.v_drivers) < 8 then raise exception 'FAIL: admin should see all drivers'; end if;
+  raise notice 'ok - admins see everything through the views';
+end $$;
+reset role;
