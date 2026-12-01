@@ -314,7 +314,7 @@ begin
   perform pg_temp.ok(v #>> '{trip,status}' = 'awaiting_payment', '14. ending the trip moves it to awaiting payment');
   perform pg_temp.ok((v #>> '{trip,active_ms}')::bigint = 270000, '14. recompute from stored fixes matches the live meter');
   perform pg_temp.ok((v #>> '{trip,total_fare_kobo}')::bigint = 135000, '14. final fare = (270 s ÷ 60) × ₦300 = ₦1,350');
-  perform pg_temp.ok((v #>> '{breakdown,metered_fare_kobo}')::bigint = 135000 and (v #>> '{breakdown,commission_kobo}')::bigint = 27000,
+  perform pg_temp.ok((v #>> '{breakdown,metered_fare_kobo}')::bigint = 135000 and (v #>> '{breakdown,commission_kobo}')::bigint = 13500,
     '14. passenger receives a transparent breakdown');
   perform pg_temp.ok((v #>> '{payment,amount_kobo}')::bigint = 135000 and v #>> '{payment,status}' = 'pending', '14. a payment request is created');
   perform pg_temp.ok((v #>> '{trip,distance_m}')::numeric between 1750 and 1850, '14. distance travelled recorded (~1.8 km)');
@@ -363,10 +363,12 @@ begin
   res := public.finalize_payment((select reference from public.payments where id = pg_temp.id('pay1')), true, 135000);
   perform pg_temp.ok((res ->> 'already_processed')::boolean, '16. duplicate webhook/verification is idempotent');
   perform pg_temp.ok((select count(*) = 1 from public.driver_earnings where trip_id = pg_temp.id('trip1')), '16. earnings are recorded exactly once');
-  perform pg_temp.ok((select net_kobo = 108000 and commission_kobo = 27000 and gross_kobo = 135000 from public.driver_earnings where trip_id = pg_temp.id('trip1')),
-    '17. driver earns ₦1,080 (80%) of ₦1,350');
-  perform pg_temp.ok((select amount_kobo = 27000 and commission_bps = 2000 from public.platform_commissions where trip_id = pg_temp.id('trip1')),
-    '18. platform commission is ₦270 (20%)');
+  perform pg_temp.ok((select net_kobo = 121500 and commission_kobo = 13500 and gross_kobo = 135000 from public.driver_earnings where trip_id = pg_temp.id('trip1')),
+    '17. driver earns ₦1,215 (90%) of ₦1,350');
+  perform pg_temp.ok((select amount_kobo = 13500 and commission_bps = 1000 from public.platform_commissions where trip_id = pg_temp.id('trip1')),
+    '18. platform commission is ₦135 (10%)');
+  perform pg_temp.ok(exists (select 1 from public.wallet_entries where user_id = pg_temp.id('musa') and entry_type = 'ride_earning' and amount_kobo = 121500),
+    '17. driver''s share is credited to the driver''s wallet');
   perform pg_temp.ok((select sum(case when direction = 'debit' then amount_kobo else 0 end) = sum(case when direction = 'credit' then amount_kobo else 0 end)
                       from public.transactions where trip_id = pg_temp.id('trip1')), '18. ledger balances: passenger debit = driver credit + commission');
   -- Amount mismatch from a provider is never accepted
@@ -386,10 +388,10 @@ begin
   perform pg_temp.throws(format('select public.simulate_payment(%L)', pg_temp.id('pay1')), 'already success', 'a settled payment cannot be re-run');
   perform pg_temp.login(pg_temp.id('musa'));
   w := public.driver_wallet();
-  perform pg_temp.ok((w #>> '{today,net}')::bigint >= 108000, '17. earnings dashboard includes today''s trip');
+  perform pg_temp.ok((w #>> '{today,net}')::bigint >= 121500, '17. earnings dashboard includes today''s trip');
   perform pg_temp.throws('select public.request_withdrawal(999999999, ''GTBank'', ''0123456789'', ''Musa'')', 'Insufficient balance', 'cannot withdraw more than the balance');
-  perform public.request_withdrawal(100000, 'GTBank', '0123456789', 'Musa Abdullahi');
-  perform pg_temp.ok(((public.driver_wallet()) ->> 'pending_payout_kobo')::bigint >= 100000, 'withdrawal request reserves the balance');
+  perform pg_temp.ok((public.request_withdrawal(100000) ->> 'status') = 'paid', 'automatic payout (simulated) pays a small withdrawal instantly');
+  perform pg_temp.ok(((public.driver_wallet()) ->> 'available_kobo')::bigint = (w ->> 'available_kobo')::bigint - 100000, 'withdrawal is debited from the wallet');
 end $$;
 
 -- ---------------------------------------------------------------------------

@@ -52,7 +52,9 @@ insert into public.app_settings (key, value, description) values
   ('support_phone', '"+234 800 000 0000"', 'Shown in Help & Support.'),
   ('emergency_number', '"112"', 'Nigeria emergency line shown in the SOS sheet.'),
   ('notifications', '{"push_enabled":true,"email_admin_alerts":false}', 'Notification channels.'),
-  ('app', '{"name":"WAKA","tagline":"Move smarter. Pay fairly.","currency":"NGN"}', 'General application settings.')
+  ('app', '{"name":"WAKA","tagline":"Move smarter. Pay fairly.","currency":"NGN"}', 'General application settings.'),
+  ('wallet', '{"min_topup_kobo":10000,"max_topup_kobo":50000000,"min_withdrawal_kobo":100000}', 'Wallet funding and withdrawal limits.'),
+  ('payouts', '{"auto_enabled":true,"auto_limit_kobo":5000000}', 'Automatic payouts: withdrawals up to the limit are paid without manual approval.')
 on conflict (key) do nothing;
 
 -- Service areas
@@ -65,9 +67,9 @@ on conflict do nothing;
 -- and an Abuja-specific rate.
 insert into public.fare_configurations (id, service_area_id, version, is_active, rate_per_minute_kobo, commission_bps,
   stationary_grace_seconds, cancellation_fee_kobo, notes, created_by, created_at) values
-  ('00000000-0000-4000-c000-000000000001', null, 1, false, 25000, 2000, 90, 50000, 'Launch pricing', '00000000-0000-4000-a000-000000000001', now() - interval '40 days'),
-  ('00000000-0000-4000-c000-000000000002', null, 2, true, 30000, 2000, 90, 50000, 'Default ₦300 per active driving minute', '00000000-0000-4000-a000-000000000001', now() - interval '20 days'),
-  ('00000000-0000-4000-c000-000000000003', '00000000-0000-4000-b000-000000000002', 1, true, 25000, 1800, 90, 40000, 'Abuja introductory rate', '00000000-0000-4000-a000-000000000001', now() - interval '20 days')
+  ('00000000-0000-4000-c000-000000000001', null, 1, false, 25000, 1000, 90, 50000, 'Launch pricing', '00000000-0000-4000-a000-000000000001', now() - interval '40 days'),
+  ('00000000-0000-4000-c000-000000000002', null, 2, true, 30000, 1000, 90, 50000, 'Default ₦300 per active driving minute', '00000000-0000-4000-a000-000000000001', now() - interval '20 days'),
+  ('00000000-0000-4000-c000-000000000003', '00000000-0000-4000-b000-000000000002', 1, true, 25000, 1000, 90, 40000, 'Abuja introductory rate', '00000000-0000-4000-a000-000000000001', now() - interval '20 days')
 on conflict do nothing;
 
 -- Drivers: every verification status is represented.
@@ -296,6 +298,33 @@ insert into public.withdrawal_requests (driver_id, amount_kobo, bank_name, accou
   ('00000000-0000-4000-a000-000000000202', 1000000, 'Access Bank', '0987654321', 'Ngozi Adeyemi', 'pending', null, null, null, now() - interval '5 hours');
 insert into public.transactions (user_id, withdrawal_id, type, direction, amount_kobo, description, created_at)
 select driver_id, id, 'withdrawal', 'debit', amount_kobo, 'Payout to GTBank ••6789', processed_at from public.withdrawal_requests where status = 'paid';
+-- Withdrawals are taken from the driver's wallet when requested.
+do $$ begin
+  perform public.wallet_post(driver_id, 'withdrawal', -amount_kobo, 'WD-' || id, 'Withdrawal to ' || bank_name || ' ••' || right(account_number, 4), p_withdrawal => id)
+  from public.withdrawal_requests;
+end $$;
+
+-- Payout bank accounts for the approved demo drivers
+insert into public.payout_accounts (user_id, bank_code, bank_name, account_number, account_name, verified) values
+  ('00000000-0000-4000-a000-000000000201', '058', 'Guaranty Trust Bank', '0123456789', 'Musa Abdullahi', true),
+  ('00000000-0000-4000-a000-000000000202', '044', 'Access Bank', '0987654321', 'Ngozi Adeyemi', true),
+  ('00000000-0000-4000-a000-000000000203', '057', 'Zenith Bank', '1122334455', 'Segun Olawale', true),
+  ('00000000-0000-4000-a000-000000000301', '50211', 'Kuda Bank', '2233445566', 'Dayo Ogunleye', true);
+
+-- Funded passenger wallets (demo top-ups via simulated Paystack)
+do $$
+declare u record;
+begin
+  for u in select * from (values
+    ('00000000-0000-4000-a000-000000000101'::uuid, 2500000), ('00000000-0000-4000-a000-000000000102'::uuid, 1000000),
+    ('00000000-0000-4000-a000-000000000103'::uuid, 1500000), ('00000000-0000-4000-a000-000000000104'::uuid, 500000),
+    ('00000000-0000-4000-a000-000000000105'::uuid, 2000000), ('00000000-0000-4000-a000-000000000301'::uuid, 1000000)) as t(id, amount)
+  loop
+    insert into public.wallet_topups (user_id, amount_kobo, provider, reference, created_at)
+    values (u.id, u.amount, 'simulated', 'WAKATOP-SEED-' || right(u.id::text, 4), now() - interval '3 days');
+    perform public.finalize_wallet_topup('WAKATOP-SEED-' || right(u.id::text, 4), true, u.amount, '{"simulated":true,"seed":true}', null, 'card');
+  end loop;
+end $$;
 
 -- Support and disputes
 insert into public.support_tickets (user_id, category, subject, message, status, priority, created_at) values

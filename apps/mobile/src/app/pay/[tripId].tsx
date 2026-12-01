@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Banner, Button, Card, KeyValue, LoadingState, Row, Screen, Text } from "@/components/ui";
 import { useTrip } from "@/hooks/use-trip";
+import { invalidateMoney, useWallet } from "@/hooks/use-wallet";
 import { invoke, rpc, supabase } from "@/lib/supabase";
 import { useAppContext } from "@/providers/session";
 
@@ -23,18 +24,31 @@ export default function Pay() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result>(null);
   const simulated = ctx?.payments_mode !== "paystack";
-  const selected = methodId === undefined ? methods.data?.find((m: any) => m.is_default)?.id ?? null : methodId;
+  const wallet = useWallet();
 
   if (trip.isLoading) return <LoadingState />;
   const t = trip.data?.trip;
   if (!t) return <Screen><Banner tone="danger">Trip not found</Banner></Screen>;
   const amount = Number(trip.data?.payment?.amount_kobo ?? t.total_fare_kobo);
   const done = t.status === "completed" || trip.data?.payment?.status === "success";
+  const balance = Number(wallet.data?.balance_kobo ?? 0);
+  const enough = balance >= amount;
+  // Default: the wallet when it covers the fare, otherwise the default card / checkout.
+  const selected = methodId === undefined ? (enough ? "wallet" : methods.data?.find((m: any) => m.is_default)?.id ?? null) : methodId;
+
+  async function payWallet() {
+    setBusy(true); setResult(null);
+    try {
+      const r = await rpc("pay_trip_with_wallet", { p_trip_id: tripId });
+      setResult({ ok: true, reference: r.reference });
+    } catch (e) { setResult({ ok: false, message: (e as Error).message }); }
+    finally { setBusy(false); invalidateMoney(qc); }
+  }
 
   async function paySimulated(succeed: boolean) {
     setBusy(true); setResult(null);
     try {
-      const payment = await rpc("prepare_trip_payment", { p_trip_id: tripId, p_payment_method_id: selected });
+      const payment = await rpc("prepare_trip_payment", { p_trip_id: tripId, p_payment_method_id: selected === "wallet" ? null : selected });
       const r = await rpc("simulate_payment", { p_payment_id: payment.id, p_succeed: succeed });
       setResult(r.status === "success" ? { ok: true, reference: payment.reference } : { ok: false, message: "The demo card was declined. Try again." });
     } catch (e) { setResult({ ok: false, message: (e as Error).message }); }
@@ -44,7 +58,7 @@ export default function Pay() {
   async function payPaystack() {
     setBusy(true); setResult(null);
     try {
-      const init = await invoke("payments-initialize", { trip_id: tripId, payment_method_id: selected });
+      const init = await invoke("payments-initialize", { trip_id: tripId, payment_method_id: selected === "wallet" ? null : selected });
       if (init.already_paid) return setResult({ ok: true, reference: init.payment.reference });
       if (init.charged) {
         setResult(init.result?.status === "success" ? { ok: true, reference: init.payment_id } : { ok: false, message: "Your saved card was declined. Try another card." });
@@ -88,8 +102,16 @@ export default function Pay() {
         {trip.data.breakdown.booking_fee_kobo > 0 && <KeyValue k="Booking fee" v={formatNaira(trip.data.breakdown.booking_fee_kobo)} />}
         <KeyValue k="Total" v={formatNaira(amount, { alwaysDecimals: true })} strong />
       </Card>}
-      {simulated && <Banner tone="warning" icon="flask-outline" title="Simulated payments (demo)">No real money moves. Switch payments mode to Paystack in the admin dashboard to use Paystack checkout.</Banner>}
+      {simulated && selected !== "wallet" && <Banner tone="warning" icon="flask-outline" title="Simulated card payment (demo)">No real money moves. Switch payments mode to Paystack in the admin dashboard to use Paystack checkout.</Banner>}
       <Text variant="heading">Pay with</Text>
+      <Pressable onPress={() => setMethodId("wallet")}>
+        <Card style={{ borderWidth: selected === "wallet" ? 2 : 1, borderColor: selected === "wallet" ? colors.primary : colors.line }}>
+          <Row><Ionicons name="wallet" size={22} color={colors.primaryDeep} />
+            <View style={{ flex: 1 }}><Text variant="label">WAKA Wallet</Text><Text variant="caption" style={!enough ? { color: colors.danger } : undefined}>Balance {formatNaira(balance)}{!enough ? ` · ${formatNaira(amount - balance)} short` : " · instant"}</Text></View>
+            {selected === "wallet" && <Ionicons name="checkmark-circle" size={22} color={colors.primaryDeep} />}</Row>
+          {selected === "wallet" && !enough && <Button title="Fund wallet" size="sm" variant="outline" icon="add" onPress={() => router.push("/fund-wallet")} />}
+        </Card>
+      </Pressable>
       {(methods.data ?? []).map((m: any) => (
         <Pressable key={m.id} onPress={() => setMethodId(m.id)}>
           <Card style={{ borderWidth: selected === m.id ? 2 : 1, borderColor: selected === m.id ? colors.primary : colors.line }}>
@@ -105,7 +127,8 @@ export default function Pay() {
         </Card>
       </Pressable>
       {result && !result.ok && <Banner tone="danger" title="Payment unsuccessful">{result.message}</Banner>}
-      {simulated ? <>
+      {selected === "wallet" ? <Button title={`Pay ${formatNaira(amount)} from wallet`} icon="wallet" onPress={payWallet} loading={busy} disabled={!enough} />
+      : simulated ? <>
         <Button title={`Pay ${formatNaira(amount)}`} icon="lock-closed" onPress={() => paySimulated(true)} loading={busy} />
         <Button title="Simulate a declined card" variant="ghost" onPress={() => paySimulated(false)} disabled={busy} />
       </> : <Button title={`Pay ${formatNaira(amount)}`} icon="lock-closed" onPress={payPaystack} loading={busy} />}

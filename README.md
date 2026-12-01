@@ -29,13 +29,30 @@ Fare = base fare + (active driving seconds ÷ 60 × rate per minute) + waiting f
   * Long GPS gaps only count when the car's position shows it actually moved.
 * When the trip ends, the server **recomputes the whole trace** and writes the final breakdown. Drivers cannot edit fares; clients have no write access to trips or payments.
 * Pricing is **versioned**. A request locks in the configuration it was quoted with (`fare_snapshots`), so price changes only affect new trips.
-* Commission: the platform keeps the booking fee plus the commission % (default 20%) of the rest.
+* Commission: the platform keeps the booking fee plus the commission % of the rest. **Default 10%**: a ₦4,500 ride gives ₦450 to WAKA and ₦4,050 to the driver. Admins can change it under *Fare configuration*.
 
 The algorithm lives in two mirrored implementations, both tested against the same numbers: `packages/core/src/meter.ts` (reference and client display) and `public.meter_step()` in `supabase/migrations` (authoritative).
+
+## WAKA Wallet
+
+Every user has one Naira wallet, for both Passenger and Driver mode.
+
+| Who | What happens |
+|---|---|
+| Passenger | **Fund wallet** (Paystack card, bank transfer or USSD, or a saved card in one tap) → balance shows on Home, Payments and Wallet → **pay rides from the wallet** in one tap. Card checkout is still available. |
+| Driver | When a ride is paid (by wallet *or* card), **fare − commission** is credited to the driver's wallet instantly, e.g. +₦4,050 for a ₦4,500 ride. |
+| Driver | **Withdraw**: add a payout bank account (the name is verified with Paystack) and withdraw. Amounts up to the **automatic payout limit** (default ₦50,000) are sent straight away with **Paystack Transfers**. Larger ones wait for finance approval in the dashboard. |
+| WAKA (owner) | Keeps the commission. The dashboard's **Wallets** page shows every balance, top-ups and activity, with audited manual adjustments. |
+
+Money rules: wallet balances can never go negative. Every movement is a ledger entry (`wallet_entries`) with an idempotency key, so a retried webhook can never credit twice, and every balance equals the sum of its entries (this is tested). Withdrawn funds are **held** from the wallet when requested. A rejected or failed transfer returns them automatically.
+
+**Refunds** (from *Support & disputes*): **Refund to wallet** is instant. **Refund to card** goes back to the original Paystack card through the Paystack Refund API (3–10 business days). The platform funds refunds; driver earnings are not clawed back automatically.
 
 ---
 
 ## Quick start
+
+> **Fastest test run (local, needs Docker):** `bash scripts/setup-local.sh`. It starts Supabase, loads the demo data and writes both apps' `.env` files. Then run `pnpm admin` and `pnpm mobile`.
 
 ### 0. Prerequisites
 Node 20+, pnpm 10 (`corepack enable`), the Supabase CLI (`npx supabase`) and Docker (only for a local Supabase). To use the app on a phone, install **Expo Go**, or build a development build.
@@ -75,6 +92,17 @@ cp apps/mobile/.env.example apps/mobile/.env       # set URL + anon key
 pnpm mobile                                        # scan the QR code with Expo Go
 ```
 On a physical phone, use your computer's **LAN IP** (e.g. `http://192.168.0.10:54321`), not `localhost`.
+
+**Two ways to put WAKA on a phone:**
+
+| | Expo Go (quickest) | Installable WAKA app (APK) |
+|---|---|---|
+| How | Install *Expo Go*, run `pnpm mobile`, scan the QR | `cd apps/mobile && npx eas-cli@latest build -p android --profile preview`, then open the link on your phone and install |
+| Background driver tracking | No. Keep the app open during trips | **Yes** (allow location "All the time") |
+| Push notifications | In-app only | Yes (with `EAS_PROJECT_ID`) |
+| Native Google map tiles on Android | Yes | Set `GOOGLE_MAPS_ANDROID_KEY` |
+
+`--profile development` builds a dev client that also live-reloads from `pnpm mobile`. iOS builds need an Apple developer account (`-p ios`).
 
 ---
 
@@ -120,6 +148,12 @@ With `EXPO_PUBLIC_ENABLE_DEV_TOOLS=true` and **Settings → Developer simulation
 
 Simulated GPS fixes go through exactly the same validation as real ones and are labelled `source = simulator`. The server refuses every simulation call when simulation mode is off, and it can only act for **demo** accounts on the caller's own trip.
 
+### Testing the wallet
+1. Passenger: *Payments* tab (or the balance chip on Home) → **Fund wallet** → pick ₦5,000 → pay. In demo mode this is a simulated checkout.
+2. Take a ride (any of the flows above). At the end, **WAKA Wallet** is preselected at checkout → **Pay from wallet**.
+3. Driver: *Earnings* shows the wallet balance credited with the fare minus 10%. Tap **Withdraw**, add a bank account, and withdraw ₦1,000. Under the automatic limit it is paid instantly (a demo payout in simulated mode).
+4. Admin: open *Wallets*, *Withdrawals* (try **Reject** on a large request: the money returns to the driver's wallet) and *Support & disputes* (refund a disputed trip to the wallet).
+
 ### Headless end-to-end script
 ```bash
 SUPABASE_URL=... SUPABASE_ANON_KEY=... pnpm simulate -- --move 30 --stop 20 --move2 20
@@ -131,8 +165,8 @@ This registers a passenger, approves Kelechi, takes him online, requests a ride,
 ## Automated tests
 ```bash
 pnpm test        # both suites
-pnpm test:core   # vitest: fare maths, meter, Paystack signature, places (32 tests)
-pnpm test:db     # throwaway Postgres+PostGIS: migrations + seed + ~110 SQL assertions
+pnpm test:core   # vitest: fare maths (incl. the ₦4,500 → ₦450/₦4,050 split), meter, Paystack signature (33 tests)
+pnpm test:db     # throwaway Postgres+PostGIS: migrations + seed + ~150 SQL assertions (journey, simulator, wallet)
 ```
 `supabase/tests/run.sh` needs PostgreSQL 15+ with PostGIS installed locally (e.g. `apt install postgresql-16-postgis-3`). It emulates only the parts of Supabase that the migrations touch (`supabase/tests/supabase_shim.sql`).
 
@@ -143,6 +177,7 @@ The database suite covers every case in the product spec (§16), labelled 1 to 2
 ## Connecting real services
 
 ### Paystack (test mode first)
+Deploying everything: `npx supabase link --project-ref <ref>`, fill in `supabase/functions/.env`, then `bash scripts/deploy-functions.sh`. Manual steps:
 1. Copy `supabase/functions/.env.example` to `supabase/functions/.env` and set `PAYSTACK_SECRET_KEY=sk_test_…` and `PAYSTACK_CALLBACK_URL=waka://payment-complete`.
 2. Deploy:
    ```bash
@@ -152,6 +187,8 @@ The database suite covers every case in the product spec (§16), labelled 1 to 2
    ```
 3. In the Paystack dashboard (*Settings → API Keys & Webhooks*), set the webhook URL to `https://<project>.supabase.co/functions/v1/paystack-webhook`.
 4. In the admin dashboard, go to *Settings* and set **Payments mode** to **Paystack**.
+5. **Automatic payouts**: in Paystack, enable Transfers, fund your Paystack balance, and **disable "Confirm transfers before sending (OTP)"** under *Settings → Preferences* so the API can send payouts. Set the automatic payout limit in WAKA *Settings*. Transfer results arrive through the same webhook (`transfer.success`, `transfer.failed`, `transfer.reversed`).
+6. **Card refunds** use the Paystack Refund API from *Support & disputes → Refund to card*.
 
 How it works: the amount always comes from the database. Webhooks are authenticated by **HMAC-SHA512** and re-verified with Paystack's API. Settlement (`finalize_payment`) is idempotent and rejects amount mismatches. Saved cards are stored only as Paystack **authorization tokens** in a table that clients cannot read. No card numbers or CVVs ever touch WAKA. `simulate_payment` is refused in Paystack mode, so production never has fake successes.
 
@@ -193,7 +230,8 @@ Configure an SMS provider (Twilio, MessageBird, etc.) in Supabase Auth. The *Ver
 - [ ] Set Google Maps keys and Paystack webhooks; enable pg_cron.
 - [ ] Payouts are approved and recorded in the dashboard. Send the bank transfer from your bank or Paystack Transfers, then record its reference. Dispute refunds are recorded in the ledger; issue the money back from the Paystack dashboard.
 
-## Known limitations (MVP)
-* Background location (driving with the app minimised) needs a development build with background location permissions. The current tracker runs while the app is in the foreground.
+## Known limitations
+* **Background driver tracking** runs in installed builds (APK / dev build) with "Always" location permission, using an Android foreground service ("WAKA: you're online") or iOS background location. In Expo Go it falls back to foreground tracking and tells the driver to keep the app open. GPS fixes are queued and retried if the network drops.
 * GPS anti-spoofing is heuristic (speed, jumps, timestamps, reported vs actual speed). It flags trips for review rather than blocking them outright.
-* Automatic payout transfers and automated refunds through the Paystack API are not wired in. Both are recorded in the dashboard and completed manually.
+* Passengers cannot withdraw unused wallet funds to a bank; only drivers have withdrawals. Admins can refund or adjust a passenger's wallet.
+* The Paystack payout, card-refund and wallet-funding paths are type-checked and their database side is tested, but they have not been run against Paystack's live API from this repository. Try them with **test keys** first.

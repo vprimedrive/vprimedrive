@@ -18,6 +18,11 @@ export interface PaymentProvider {
   initialize(p: { email: string; amountKobo: number; reference: string; callbackUrl?: string; metadata?: Record<string, unknown> }): Promise<InitResult>;
   verify(reference: string): Promise<VerifyResult>;
   chargeAuthorization(p: { email: string; amountKobo: number; reference: string; authorizationCode: string; metadata?: Record<string, unknown> }): Promise<VerifyResult>;
+  listBanks(): Promise<Array<{ name: string; code: string }>>;
+  resolveAccount(accountNumber: string, bankCode: string): Promise<{ account_name: string; account_number: string }>;
+  createRecipient(p: { name: string; accountNumber: string; bankCode: string }): Promise<string>;
+  transfer(p: { amountKobo: number; recipient: string; reference: string; reason: string }): Promise<{ transfer_code: string; status: string }>;
+  refund(p: { transactionReference: string; amountKobo: number; note?: string }): Promise<{ id: number | string; status: string }>;
 }
 
 const BASE = "https://api.paystack.co";
@@ -61,6 +66,26 @@ export function paystack(secretKey: string): PaymentProvider {
         method: "POST",
         body: JSON.stringify({ email, amount: amountKobo, reference, authorization_code: authorizationCode, currency: "NGN", metadata }),
       }));
+    },
+    async listBanks() {
+      const data = await call("/bank?country=nigeria&currency=NGN&perPage=100");
+      return (data as Array<{ name: string; code: string; active: boolean }>).filter((b) => b.active !== false).map((b) => ({ name: b.name, code: b.code }));
+    },
+    async resolveAccount(accountNumber, bankCode) {
+      return await call(`/bank/resolve?account_number=${encodeURIComponent(accountNumber)}&bank_code=${encodeURIComponent(bankCode)}`);
+    },
+    async createRecipient({ name, accountNumber, bankCode }) {
+      const data = await call("/transferrecipient", { method: "POST", body: JSON.stringify({ type: "nuban", name, account_number: accountNumber, bank_code: bankCode, currency: "NGN" }) });
+      return data.recipient_code;
+    },
+    async transfer({ amountKobo, recipient, reference, reason }) {
+      // Paystack requires lowercase references of 16–50 chars for transfers.
+      const data = await call("/transfer", { method: "POST", body: JSON.stringify({ source: "balance", amount: amountKobo, recipient, reference: reference.toLowerCase(), reason, currency: "NGN" }) });
+      return { transfer_code: data.transfer_code, status: data.status };
+    },
+    async refund({ transactionReference, amountKobo, note }) {
+      const data = await call("/refund", { method: "POST", body: JSON.stringify({ transaction: transactionReference, amount: amountKobo, currency: "NGN", merchant_note: note }) });
+      return { id: data.id, status: data.status };
     },
   };
 }

@@ -28,6 +28,7 @@ export function ProfileScreen({ mode }: { mode: "passenger" | "driver" }) {
       <SectionTitle>Account</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <ListItem icon="person-outline" title="Personal information" subtitle="Name, phone, photo" onPress={() => router.push("/edit-profile")} />
+        <ListItem icon="wallet-outline" title="WAKA Wallet" subtitle={mode === "driver" ? "Earnings, withdrawals and history" : "Fund once, pay for rides in one tap"} onPress={() => router.push("/wallet")} />
         {!p.phone_verified && <ListItem icon="shield-checkmark-outline" title="Verify phone number" onPress={() => router.push("/verify")} />}
         {mode === "passenger" && <>
           <ListItem icon="bookmark-outline" title="Saved places" onPress={() => router.push("/saved-places")} />

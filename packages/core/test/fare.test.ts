@@ -61,8 +61,8 @@ describe("fare breakdown", () => {
   it("matches pure metered fare with default config", () => {
     const b = computeFareBreakdown({ activeMs: 600_000 }, cfg);
     expect(b.totalKobo).toBe(300000);
-    expect(b.commissionKobo).toBe(60000); // 20%
-    expect(b.driverEarningKobo).toBe(240000);
+    expect(b.commissionKobo).toBe(30000); // 10%
+    expect(b.driverEarningKobo).toBe(270000);
     expect(b.commissionKobo + b.driverEarningKobo).toBe(b.totalKobo);
   });
   it("applies base, booking, waiting and minimum fare", () => {
@@ -78,12 +78,18 @@ describe("fare breakdown", () => {
     expect(short.subtotalKobo).toBe(20000 + 30000 + 10000);
     expect(short.minimumFareApplied).toBe(true);
     expect(short.totalKobo).toBe(100000);
-    // platform keeps booking fee + 20% of the rest
-    expect(short.commissionKobo).toBe(10000 + 18000);
+    // platform keeps booking fee + 10% of the rest
+    expect(short.commissionKobo).toBe(10000 + 9000);
 
     const waited = computeFareBreakdown({ activeMs: 600_000, waitingMs: 300_000 }, c);
     expect(waited.waitingFeeKobo).toBe(15000); // 3 billable minutes × ₦50
     expect(waited.totalKobo).toBe(20000 + 300000 + 15000 + 10000);
+  });
+  it("splits a ₦4,500 ride: ₦450 to WAKA, ₦4,050 to the driver", () => {
+    const b = computeFareBreakdown({ activeMs: 15 * 60_000 }, cfg); // 15 min × ₦300
+    expect(b.totalKobo).toBe(450000);
+    expect(b.commissionKobo).toBe(45000);
+    expect(b.driverEarningKobo).toBe(405000);
   });
   it("estimates from duration", () => {
     expect(estimateFareKobo(20 * 60, cfg)).toBe(600000);

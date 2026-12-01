@@ -125,6 +125,7 @@ const STATUS: Record<string, { bg: string; fg: string; label?: string }> = {
   moving: { bg: colors.mint, fg: colors.primaryDeep, label: "Moving · meter running" }, grace: { bg: colors.warningBg, fg: "#8A5D00", label: "Brief stop · meter running" },
   paused: { bg: "#EEF1F0", fg: colors.ink2, label: "Stationary · meter paused" }, idle: { bg: "#EEF1F0", fg: colors.ink2, label: "Waiting for GPS" },
   no_drivers: { bg: colors.dangerBg, fg: colors.danger, label: "No drivers" }, refunded: { bg: colors.infoBg, fg: colors.info },
+  processing: { bg: colors.infoBg, fg: colors.info }, approved_payout: { bg: colors.infoBg, fg: colors.info },
   open: { bg: colors.warningBg, fg: "#8A5D00" }, resolved: { bg: colors.mint, fg: colors.primaryDeep },
 };
 export function StatusChip({ status, label }: { status: string; label?: string }) {

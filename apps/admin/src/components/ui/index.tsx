@@ -54,7 +54,7 @@ const STATUS_TONE: Record<string, Tone> = {
   approved: "green", completed: "green", success: "green", paid: "green", resolved: "green", active: "green", online: "green", accepted: "blue",
   pending_review: "amber", pending: "amber", awaiting_payment: "amber", searching: "amber", open: "amber", in_progress: "blue", arrived: "blue",
   under_review: "amber", grace: "amber", moving: "green", paused: "neutral",
-  rejected: "red", suspended: "red", failed: "red", cancelled: "neutral", no_drivers: "red", expired: "neutral", abandoned: "neutral", refunded: "blue",
+  processing: "blue", rejected: "red", suspended: "red", failed: "red", cancelled: "neutral", no_drivers: "red", expired: "neutral", abandoned: "neutral", refunded: "blue",
   incomplete: "neutral", closed: "neutral", declined: "neutral",
 };
 export function StatusBadge({ status }: { status: string | null | undefined }) {

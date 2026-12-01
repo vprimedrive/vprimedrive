@@ -38,9 +38,12 @@ export default async function Support({ searchParams }: { searchParams: Promise<
                   {d.status === "open" && <RpcAction fn="admin_decide_dispute" args={{ p_id: d.id, p_status: "under_review", p_refund_kobo: 0 }} label="Review" className="h-8 px-3 text-xs"
                     confirmTitle="Start review" fields={[{ name: "p_decision", label: "Internal note", required: true, placeholder: "Checking GPS trace…" }]} />}
                   {(d.status === "open" || d.status === "under_review") && <>
-                    <RpcAction fn="admin_decide_dispute" args={{ p_id: d.id, p_status: "resolved" }} label="Resolve" variant="primary" className="h-8 px-3 text-xs" confirmTitle="Resolve dispute"
-                      confirmText="Enter 0 for no refund. Refunds are recorded here; issue the money back via the Paystack dashboard."
+                    <RpcAction fn="admin_decide_dispute" args={{ p_id: d.id, p_status: "resolved", p_refund_method: "wallet" }} label="Resolve / refund to wallet" variant="primary" className="h-8 px-3 text-xs" confirmTitle="Resolve dispute"
+                      confirmText="Enter 0 for no refund. A refund is credited instantly to the passenger's WAKA wallet."
                       fields={[{ name: "p_decision", label: "Decision (sent to the user)", type: "textarea", required: true }, { name: "p_refund_kobo", label: "Refund amount (₦)", type: "naira" }]} />
+                    <RpcAction edge fn="payments-refund" args={{ dispute_id: d.id }} label="Refund to card" className="h-8 px-3 text-xs" confirmTitle="Refund to the original card via Paystack"
+                      confirmText="Only for trips paid by card through Paystack. The passenger receives the money in 3–10 business days."
+                      fields={[{ name: "decision", label: "Decision (sent to the user)", type: "textarea", required: true }, { name: "amount_kobo", label: "Refund amount (₦)", type: "naira", required: true }]} />
                     <RpcAction fn="admin_decide_dispute" args={{ p_id: d.id, p_status: "rejected", p_refund_kobo: 0 }} label="Reject" variant="ghost" className="h-8 px-3 text-xs" confirmTitle="Reject dispute"
                       fields={[{ name: "p_decision", label: "Explanation (sent to the user)", type: "textarea", required: true }]} />
                   </>}

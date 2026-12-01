@@ -107,14 +107,28 @@ async function main() {
   console.log(`  Active ${b.active_ms / 1000}s × ${naira(b.rate_per_minute_kobo)}/min = ${naira(b.metered_fare_kobo)}; total ${naira(b.total_kobo)}`);
   console.log(`  Commission ${naira(b.commission_kobo)} · driver earns ${naira(b.driver_earning_kobo)}`);
 
-  step(9, "Passenger pays (simulated payments mode)");
-  const pay = await call(rider, "prepare_trip_payment", { p_trip_id: trip_id });
-  const res = await call(rider, "simulate_payment", { p_payment_id: pay.id, p_succeed: true });
-  console.log(`  Payment ${pay.reference}: ${res.status}`);
+  step(9, "Passenger funds the WAKA wallet and pays from it");
+  const topup = await call(rider, "create_wallet_topup", { p_amount_kobo: Math.max(500000, Number(b.total_kobo) + 100000) });
+  await call(rider, "simulate_wallet_topup", { p_topup_id: topup.id });
+  const before = await call(rider, "get_my_wallet");
+  console.log(`  Wallet funded: ${naira(topup.amount_kobo)} → balance ${naira(before.balance_kobo)}`);
+  const driverBefore = (await call(driver, "get_my_wallet")).balance_kobo;
+  const paid = await call(rider, "pay_trip_with_wallet", { p_trip_id: trip_id });
+  console.log(`  Paid ${naira(b.total_kobo)} from wallet (${paid.reference}) → passenger balance ${naira(paid.balance_kobo)}`);
+  const driverAfter = (await call(driver, "get_my_wallet")).balance_kobo;
+  console.log(`  Driver wallet: ${naira(driverBefore)} → ${naira(driverAfter)} (+${naira(driverAfter - driverBefore)} = fare − ${b.commission_bps / 100}% commission)`);
 
   step(10, "Admin dashboard sees the completed transaction");
   const { data: tx } = await admin.from("v_transactions").select("type,direction,amount_kobo,user_name").eq("trip_id", trip_id);
   tx.forEach((t) => console.log(`  ${t.type.padEnd(15)} ${t.direction.padEnd(6)} ${naira(t.amount_kobo).padStart(10)}  ${t.user_name ?? "WAKA platform"}`));
+
+  step(11, "Driver withdraws to a bank account");
+  const { data: acct } = await driver.from("payout_accounts").select("user_id").maybeSingle();
+  if (!acct) await call(driver, "save_payout_account", { p_bank_code: "058", p_bank_name: "Guaranty Trust Bank", p_account_number: "0123456780", p_account_name: "KELECHI UCHE" });
+  if (driverAfter >= 100000) {
+    const wd = await call(driver, "request_withdrawal", { p_amount_kobo: 100000 });
+    console.log(`  Withdrawal of ${naira(100000)}: ${wd.status}${wd.status === "paid" ? " (automatic payout)" : " (awaiting finance approval)"}`);
+  } else console.log(`  Balance below the ₦1,000 minimum withdrawal; skipped.`);
   await call(driver, "driver_set_online", { p_online: false });
   console.log("\n\x1b[32mJourney complete.\x1b[0m Open the admin dashboard → Rides to see the trip, GPS trace and ledger.");
 }

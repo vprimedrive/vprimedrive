@@ -31,6 +31,11 @@ export function AppSettingsForm({ settings }: { settings: Settings }) {
   const [support, setSupport] = useState<string>(settings.support_phone ?? "");
   const [sos, setSos] = useState<string>(settings.emergency_number ?? "112");
   const [push, setPush] = useState<boolean>(settings.notifications?.push_enabled ?? true);
+  const [autoPay, setAutoPay] = useState<boolean>(settings.payouts?.auto_enabled ?? false);
+  const [autoLimit, setAutoLimit] = useState<string>(String((settings.payouts?.auto_limit_kobo ?? 5000000) / 100));
+  const [minTopup, setMinTopup] = useState<string>(String((settings.wallet?.min_topup_kobo ?? 10000) / 100));
+  const [maxTopup, setMaxTopup] = useState<string>(String((settings.wallet?.max_topup_kobo ?? 50000000) / 100));
+  const [minWithdraw, setMinWithdraw] = useState<string>(String((settings.wallet?.min_withdrawal_kobo ?? 100000) / 100));
 
   async function save() {
     const ok = (await call("admin_update_setting", { p_key: "simulation_enabled", p_value: sim }))
@@ -38,6 +43,8 @@ export function AppSettingsForm({ settings }: { settings: Settings }) {
       && (await call("admin_update_setting", { p_key: "required_documents", p_value: docs }))
       && (await call("admin_update_setting", { p_key: "support_phone", p_value: support }))
       && (await call("admin_update_setting", { p_key: "emergency_number", p_value: sos }))
+      && (await call("admin_update_setting", { p_key: "payouts", p_value: { auto_enabled: autoPay, auto_limit_kobo: Math.round(Number(autoLimit) * 100) } }))
+      && (await call("admin_update_setting", { p_key: "wallet", p_value: { min_topup_kobo: Math.round(Number(minTopup) * 100), max_topup_kobo: Math.round(Number(maxTopup) * 100), min_withdrawal_kobo: Math.round(Number(minWithdraw) * 100) } }))
       && (await call("admin_update_setting", { p_key: "notifications", p_value: { ...(settings.notifications ?? {}), push_enabled: push } }, "Settings saved"));
     return ok;
   }
@@ -74,6 +81,20 @@ export function AppSettingsForm({ settings }: { settings: Settings }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block"><Label>Support phone</Label><Input value={support} onChange={(e) => setSupport(e.target.value)} /></label>
           <label className="block"><Label>Emergency number (SOS)</Label><Input value={sos} onChange={(e) => setSos(e.target.value)} /></label>
+        </div>
+        <div className="rounded-xl border border-line p-4">
+          <p className="mb-3 font-medium text-ink">Wallet & payouts</p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="block"><Label>Min top-up (₦)</Label><Input type="number" value={minTopup} onChange={(e) => setMinTopup(e.target.value)} /></label>
+            <label className="block"><Label>Max top-up (₦)</Label><Input type="number" value={maxTopup} onChange={(e) => setMaxTopup(e.target.value)} /></label>
+            <label className="block"><Label>Min withdrawal (₦)</Label><Input type="number" value={minWithdraw} onChange={(e) => setMinWithdraw(e.target.value)} /></label>
+          </div>
+          <label className="mt-4 flex items-start gap-3">
+            <input type="checkbox" className="mt-1 h-4 w-4 accent-[#06CF9C]" checked={autoPay} onChange={(e) => setAutoPay(e.target.checked)} />
+            <span><span className="font-medium text-ink">Automatic payouts</span>
+              <span className="block text-sm text-muted">Withdrawals up to the limit are sent immediately via Paystack Transfers (instant demo payouts in simulated mode). Larger ones wait for finance approval.</span></span>
+          </label>
+          <label className="mt-3 block max-w-xs"><Label>Automatic payout limit (₦)</Label><Input type="number" value={autoLimit} onChange={(e) => setAutoLimit(e.target.value)} disabled={!autoPay} /></label>
         </div>
         <label className="flex items-center gap-3 text-sm"><input type="checkbox" className="h-4 w-4 accent-[#06CF9C]" checked={push} onChange={(e) => setPush(e.target.checked)} /> Send push notifications (Expo)</label>
         {note}

@@ -15,8 +15,9 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
   if (sp.q) tx = tx.or(`user_name.ilike.%${sp.q}%,description.ilike.%${sp.q}%`);
   let pay = supabase.from("v_payments").select("*").order("created_at", { ascending: false }).limit(100);
   if (sp.pstatus) pay = pay.eq("status", sp.pstatus);
-  const [{ data: stats }, txRes, payRes] = await Promise.all([supabase.rpc("admin_dashboard_stats"), tx, pay]);
+  const [{ data: stats }, txRes, payRes, { data: wstats }] = await Promise.all([supabase.rpc("admin_dashboard_stats"), tx, pay, supabase.rpc("admin_wallet_stats")]);
   const s = stats ?? {};
+  const ws = wstats ?? {};
   return (
     <>
       <PageHeader title="Financial management" subtitle="Every kobo is traceable: passenger payment → driver earning + platform commission." />
@@ -28,6 +29,12 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
         <Stat label="Refunds" value={naira(s.refunds_kobo)} />
         <Stat label="Pending withdrawals" value={naira(s.pending_withdrawals_kobo)} hint={`${s.pending_withdrawals ?? 0} requests`} />
         <Stat label="Completed payouts" value={naira(s.paid_out_kobo)} />
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat label="Held in user wallets" value={<Link href="/wallets" className="hover:text-brand-700">{naira(ws.total_wallet_balance_kobo)}</Link>} hint="Liability: owed to users" />
+        <Stat label="Wallet top-ups" value={naira(ws.topups_kobo)} hint={`${ws.topups_count ?? 0} via Paystack`} />
+        <Stat label="Rides paid from wallets" value={naira(ws.wallet_ride_payments_kobo)} />
+        <Stat label="Unwithdrawn driver earnings" value={naira(ws.driver_wallet_balance_kobo)} />
       </div>
       <Card className="mt-6">
         <CardHeader title="Payments" subtitle="Attempts per trip, including failures and retries" />
@@ -53,7 +60,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
       </Card>
       <Card className="mt-6">
         <CardHeader title="Ledger" subtitle="Double-entry style records for payments, earnings, commissions, payouts and refunds" />
-        <Suspense><Filters search="Search user or description…" selects={[{ name: "type", label: "Type", options: [["trip_payment", "Trip payment"], ["driver_earning", "Driver earning"], ["commission", "Commission"], ["withdrawal", "Withdrawal"], ["refund", "Refund"], ["cancellation_fee", "Cancellation fee"]] }]} /></Suspense>
+        <Suspense><Filters search="Search user or description…" selects={[{ name: "type", label: "Type", options: [["wallet_topup", "Wallet top-up"], ["trip_payment", "Trip payment"], ["driver_earning", "Driver earning"], ["commission", "Commission"], ["withdrawal", "Withdrawal"], ["refund", "Refund"], ["cancellation_fee", "Cancellation fee"]] }]} /></Suspense>
         <ErrorNote error={txRes.error} />
         {txRes.data?.length ? (
           <Table>

@@ -1,0 +1,16 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-16-postgis-3
+      - run: pnpm test:core
+      - run: PGBIN=/usr/lib/postgresql/16/bin bash supabase/tests/run.sh
+      - run: pnpm --filter @waka/mobile typecheck
+      - run: pnpm --filter @waka/admin typecheck

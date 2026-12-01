@@ -35,7 +35,7 @@ export const DEFAULT_FARE_CONFIG: FareConfig = {
   ratePerMinuteKobo: 30000, // ₦300 per active driving minute
   minimumFareKobo: 0,
   bookingFeeKobo: 0,
-  commissionBps: 2000,
+  commissionBps: 1000, // 10%: e.g. ₦4,500 ride → ₦450 platform, ₦4,050 driver
   waitingRatePerMinuteKobo: 0,
   freeWaitingSeconds: 300,
   stationaryGraceSeconds: 90,

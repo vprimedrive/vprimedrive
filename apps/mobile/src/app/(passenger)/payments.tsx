@@ -5,6 +5,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { View } from "react-native";
 import { Button, Card, EmptyState, ListItem, Row, Screen, SectionTitle, StatusChip, Text } from "@/components/ui";
+import { WalletCard } from "@/components/wallet-card";
 import { supabase } from "@/lib/supabase";
 import { useAppContext } from "@/providers/session";
 
@@ -19,11 +20,8 @@ export default function Payments() {
   return (
     <Screen>
       <Text variant="title">Payments</Text>
-      <Card tone="dark">
-        <Text variant="caption" style={{ color: "rgba(255,255,255,0.55)", fontWeight: "700" }}>SPENT WITH WAKA</Text>
-        <Text style={{ color: colors.primary, fontSize: 34, fontWeight: "800" }}>{formatNaira(spent)}</Text>
-        <Text style={{ color: "rgba(255,255,255,0.7)" }}>{ctx?.payments_mode === "paystack" ? "Payments processed securely by Paystack" : "Demo mode · simulated payments"}</Text>
-      </Card>
+      <WalletCard />
+      <Text variant="caption">Spent with WAKA: {formatNaira(spent)} · {ctx?.payments_mode === "paystack" ? "secured by Paystack" : "demo mode · simulated payments"}</Text>
       {due.map((p: any) => (
         <Card key={p.id} tone="mint">
           <Row><Ionicons name="alert-circle" size={22} color={colors.primaryDeep} /><View style={{ flex: 1 }}><Text variant="label">Payment due {formatNaira(p.amount_kobo)}</Text><Text variant="caption">{p.purpose === "cancellation_fee" ? "Cancellation fee" : "Completed trip"}</Text></View>

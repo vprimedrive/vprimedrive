@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
-import { Button, Card, Chip, KeyValue, ListItem, Row, Screen, SectionTitle, Text } from "@/components/ui";
+import { Card, Chip, KeyValue, ListItem, Row, Screen, SectionTitle, Text } from "@/components/ui";
+import { WalletCard } from "@/components/wallet-card";
 import { rpc, supabase } from "@/lib/supabase";
 
 export default function Earnings() {
@@ -40,11 +41,10 @@ export default function Earnings() {
           ))}
         </Row>
       </Card>}
+      <WalletCard driver />
       <Card>
-        <KeyValue k="Available to withdraw" v={formatNaira(Number(w.data?.available_kobo ?? 0))} strong />
         <KeyValue k="Pending payouts" v={formatNaira(Number(w.data?.pending_payout_kobo ?? 0))} />
-        <KeyValue k="Paid out" v={formatNaira(Number(w.data?.paid_out_kobo ?? 0))} />
-        <Button title="Request withdrawal" size="md" onPress={() => router.push("/withdraw")} />
+        <KeyValue k="Paid out to bank" v={formatNaira(Number(w.data?.paid_out_kobo ?? 0))} />
       </Card>
       <SectionTitle>Recent earnings</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>

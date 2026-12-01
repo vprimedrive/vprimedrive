@@ -33,7 +33,7 @@ begin
   perform pg_temp.ok(tid is not null, 'sim: demo driver accepts on the tester''s behalf');
   perform public.dev_driver_act(o.driver_id, 'arrive', tid);
   v := public.dev_driver_act(o.driver_id, 'start', tid);
-  t0 := (extract(epoch from (v #>> '{trip,started_at}')::timestamptz) * 1000)::bigint;
+  t0 := floor(extract(epoch from (v #>> '{trip,started_at}')::timestamptz) * 1000)::bigint;
   for i in 0..14 loop
     pts := pts || jsonb_build_object('lat', 9.0579 + i * 0.00018, 'lng', 7.4951, 't', t0 + i * 2000, 'speed', 10, 'accuracy', 5);
   end loop;

@@ -19,6 +19,8 @@ interface Field {
  */
 export function RpcAction(props: {
   fn: string;
+  /** Call a Supabase Edge Function (POST body = args) instead of a database RPC. */
+  edge?: boolean;
   args: Record<string, unknown>;
   label: ReactNode;
   variant?: "primary" | "dark" | "outline" | "danger" | "ghost";
@@ -48,10 +50,24 @@ export function RpcAction(props: {
       }
       extra[f.name] = f.type === "number" ? Number(v || 0) : f.type === "naira" ? Math.round(Number(v || 0) * 100) : v || null;
     }
-    const { data, error } = await supabaseBrowser().rpc(props.fn, { ...props.args, ...extra });
+    const sb = supabaseBrowser();
+    let data: unknown = null;
+    let message: string | null = null;
+    if (props.edge) {
+      const r = await sb.functions.invoke(props.fn, { body: { ...props.args, ...extra } });
+      data = r.data;
+      if (r.error) {
+        message = r.error.message;
+        try { const ctx = (r.error as { context?: Response }).context; if (ctx?.json) message = (await ctx.json()).error ?? message; } catch {}
+      }
+    } else {
+      const r = await sb.rpc(props.fn, { ...props.args, ...extra });
+      data = r.data;
+      if (r.error) message = r.error.message;
+    }
     setBusy(false);
-    if (error) {
-      setError(error.message);
+    if (message) {
+      setError(message);
       return;
     }
     dialog.current?.close();

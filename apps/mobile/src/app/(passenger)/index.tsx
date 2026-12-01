@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors, formatDistance } from "@waka/core";
+import { colors, formatDistance, formatNaira } from "@waka/core";
 import { useQuery } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -14,10 +14,12 @@ import { reverseGeocode } from "@/lib/maps";
 import { rpc, supabase } from "@/lib/supabase";
 import { useAppContext } from "@/providers/session";
 import { useBooking } from "@/hooks/use-booking";
+import { useWallet } from "@/hooks/use-wallet";
 
 export default function PassengerHome() {
   const { data: ctx, refetch } = useAppContext();
   const booking = useBooking();
+  const wallet = useWallet();
   const [loc, setLoc] = useState<LocationResult | null>(null);
 
   useEffect(() => {
@@ -62,7 +64,13 @@ export default function PassengerHome() {
       <View style={s.sheet}>
         <View style={s.grabber} />
         {ctx?.profile.account_status === "suspended" && <Banner tone="danger" title="Account suspended">Contact support to restore access.</Banner>}
-        <Text variant="title" style={{ fontSize: 24 }}>Hi {ctx?.profile.full_name?.split(" ")[0] ?? "there"} 👋</Text>
+        <Row style={{ justifyContent: "space-between" }}>
+          <Text variant="title" style={{ fontSize: 24 }}>Hi {ctx?.profile.full_name?.split(" ")[0] ?? "there"} 👋</Text>
+          <Pressable onPress={() => router.push("/wallet")} style={s.wallet} accessibilityLabel="WAKA wallet">
+            <Ionicons name="wallet" size={15} color={colors.primaryDeep} />
+            <Text variant="label" style={{ fontSize: 13 }}>{wallet.data ? formatNaira(wallet.data.balance_kobo) : "…"}</Text>
+          </Pressable>
+        </Row>
         <Pressable onPress={() => router.push("/book")} style={s.search} accessibilityRole="search">
           <Ionicons name="search" size={20} color={colors.dark} />
           <Text variant="heading" style={{ flex: 1, fontSize: 17 }}>Where to?</Text>
@@ -99,5 +107,6 @@ const s = StyleSheet.create({
   grabber: { alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: colors.line },
   search: { height: 58, borderRadius: 18, backgroundColor: colors.background, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
   now: { flexDirection: "row", gap: 4, alignItems: "center", backgroundColor: colors.white, borderRadius: 999, paddingHorizontal: 10, height: 30 },
+  wallet: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.mint, borderRadius: 999, paddingHorizontal: 12, height: 34 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
 });

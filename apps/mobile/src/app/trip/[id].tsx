@@ -14,13 +14,16 @@ import { useDriverTracking } from "@/hooks/use-driver-tracking";
 import { useTrip, type TripView } from "@/hooks/use-trip";
 import { rpc, supabase } from "@/lib/supabase";
 import { simulator } from "@/lib/simulator";
+import { useAppContext } from "@/providers/session";
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useTrip(id);
   const v = q.data;
   const isDriver = v?.role === "driver";
-  const tracking = useDriverTracking({ online: Boolean(isDriver), tripId: id, tripStatus: v?.trip.status });
+  const { data: ctx } = useAppContext();
+  // Driver keeps publishing location for the whole trip; afterwards, only while still online.
+  const tracking = useDriverTracking({ online: Boolean(isDriver && ctx?.driver?.is_online), tripId: isDriver ? id : null, tripStatus: isDriver ? v?.trip.status : null });
 
   if (q.isLoading) return <LoadingState label="Loading your trip…" />;
   if (q.error || !v) return <ErrorState error={q.error ?? "Trip not found"} onRetry={() => q.refetch()} />;
@@ -51,7 +54,7 @@ export default function TripScreen() {
         </SafeAreaView>
       </View>
       <ScrollView style={s.sheet} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 48 }}>
-        {isDriver ? <DriverPanel v={v} distToPickup={distToPickup} trackingError={tracking.error} /> : <PassengerPanel v={v} distToPickup={distToPickup} />}
+        {isDriver ? <DriverPanel v={v} distToPickup={distToPickup} trackingError={tracking.error} tracking={tracking} /> : <PassengerPanel v={v} distToPickup={distToPickup} />}
         <DevTripControls view={v} />
       </ScrollView>
     </View>
@@ -106,7 +109,7 @@ function PassengerPanel({ v, distToPickup }: { v: TripView; distToPickup: number
 }
 
 // ------------------------------------------------------------------ Driver
-function DriverPanel({ v, distToPickup, trackingError }: { v: TripView; distToPickup: number | null; trackingError: string | null }) {
+function DriverPanel({ v, distToPickup, trackingError, tracking }: { v: TripView; distToPickup: number | null; trackingError: string | null; tracking: { background: boolean } }) {
   const t = v.trip;
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -144,6 +147,7 @@ function DriverPanel({ v, distToPickup, trackingError }: { v: TripView; distToPi
     return <>
       <FareMeter trip={t} rate={rate} graceSeconds={v.snapshot?.stationary_grace_seconds} />
       {trackingError && <Banner tone="warning" title="GPS upload issue">{trackingError}. Fixes are kept and retried automatically.</Banner>}
+      {!tracking.background && <Banner tone="info" icon="phone-portrait-outline">Keep WAKA open during the trip. For background tracking, install the WAKA build (not Expo Go) and allow location “All the time”.</Banner>}
       <Card><Row><Ionicons name="flag" size={18} color={colors.dark} /><Text style={{ flex: 1, color: colors.dark, fontWeight: "600" }}>{t.dropoff_address}</Text></Row></Card>
       <Button title="Navigate to destination" icon="navigate" variant="dark" onPress={() => navigate(t.dropoff_lat, t.dropoff_lng)} />
       <Button title="End trip" icon="stop-circle" variant="danger" onPress={() => setConfirmEnd(true)} />

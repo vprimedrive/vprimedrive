@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  Activity, BarChart3, Bell, Car, CircleDollarSign, FileClock, Gauge, LayoutDashboard, LifeBuoy, Map, Menu,
+  Activity, BarChart3, Bell, Car, CircleDollarSign, FileClock, Gauge, LayoutDashboard, LifeBuoy, Map, Menu, PiggyBank,
   Settings, Users, Wallet, X,
 } from "lucide-react";
 import { cx } from "./ui";
@@ -20,6 +20,7 @@ const NAV = [
   { section: "Money", items: [
     { href: "/fares", label: "Fare configuration", icon: Gauge },
     { href: "/finance", label: "Finance", icon: CircleDollarSign },
+    { href: "/wallets", label: "Wallets", icon: PiggyBank },
     { href: "/withdrawals", label: "Withdrawals", icon: Wallet },
   ] },
   { section: "Care & governance", items: [
