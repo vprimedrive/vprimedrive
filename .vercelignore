@@ -1,0 +1,9 @@
+# Only what the admin dashboard build needs
+.github
+scripts
+supabase
+apps/mobile/assets
+apps/mobile/src
+**/.env
+**/.env.local
+**/.next

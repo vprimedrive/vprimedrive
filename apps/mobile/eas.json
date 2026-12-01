@@ -1,21 +1,45 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
   "build": {
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_ENABLE_DEV_TOOLS": "true", "EXPO_PUBLIC_DEMO_LOCATION": "true" }
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_ENABLE_DEV_TOOLS": "true",
+        "EXPO_PUBLIC_DEMO_LOCATION": "true",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://tbbusopalxxjtrccmwbg.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRiYnVzb3BhbHh4anRyY2Ntd2JnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTQ0NzAsImV4cCI6MjExMTczMDQ3MH0.6U3B0wCzKQNDc-Sijphv-vbk76GBVp1GR-DzTm6HsVs"
+      }
     },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_ENABLE_DEV_TOOLS": "true", "EXPO_PUBLIC_DEMO_LOCATION": "false" }
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_ENABLE_DEV_TOOLS": "true",
+        "EXPO_PUBLIC_DEMO_LOCATION": "false",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://tbbusopalxxjtrccmwbg.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRiYnVzb3BhbHh4anRyY2Ntd2JnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTQ0NzAsImV4cCI6MjExMTczMDQ3MH0.6U3B0wCzKQNDc-Sijphv-vbk76GBVp1GR-DzTm6HsVs"
+      }
     },
     "production": {
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_ENABLE_DEV_TOOLS": "false", "EXPO_PUBLIC_DEMO_LOCATION": "false" }
+      "env": {
+        "EXPO_PUBLIC_ENABLE_DEV_TOOLS": "false",
+        "EXPO_PUBLIC_DEMO_LOCATION": "false",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://tbbusopalxxjtrccmwbg.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRiYnVzb3BhbHh4anRyY2Ntd2JnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTQ0NzAsImV4cCI6MjExMTczMDQ3MH0.6U3B0wCzKQNDc-Sijphv-vbk76GBVp1GR-DzTm6HsVs"
+      }
     }
   },
-  "submit": { "production": {} }
+  "submit": {
+    "production": {}
+  }
 }

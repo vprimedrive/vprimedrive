@@ -18,3 +18,4 @@ ios/
 android/
 *.tsbuildinfo
 next-env.d.ts
+.vercel
