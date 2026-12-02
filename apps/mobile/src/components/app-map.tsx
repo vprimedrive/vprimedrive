@@ -1,8 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
 import { colors, type LatLng } from "@waka/core";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import { useEffect, useRef } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import MapView, { Marker, Polyline } from "react-native-maps";
+import { OsmMap } from "@/components/osm-map";
+
+/**
+ * Google Maps on Android needs an API key baked into the build. Expo Go ships its own;
+ * a standalone APK without GOOGLE_MAPS_ANDROID_KEY uses a free OpenStreetMap view instead of crashing.
+ */
+const USE_OSM = Platform.OS === "android" && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient
+  && !(Constants.expoConfig?.android as any)?.config?.googleMaps?.apiKey;
 
 export interface MapPin { id: string; lat: number; lng: number; kind: "me" | "driver" | "car" | "pickup" | "dropoff"; title?: string; heading?: number | null }
 
@@ -18,7 +27,11 @@ function Pin({ kind, heading }: { kind: MapPin["kind"]; heading?: number | null 
   return <View style={[s.stop, { backgroundColor: kind === "pickup" ? colors.primary : colors.dark }]}><View style={s.stopDot} /></View>;
 }
 
-export function AppMap({ pins, route, style, center, fitKey }: {
+export function AppMap(props: { pins: MapPin[]; route?: LatLng[]; style?: StyleProp<ViewStyle>; center?: LatLng; fitKey?: string }) {
+  return USE_OSM ? <OsmMap {...props} /> : <GoogleMap {...props} />;
+}
+
+function GoogleMap({ pins, route, style, center, fitKey }: {
   pins: MapPin[]; route?: LatLng[]; style?: StyleProp<ViewStyle>; center?: LatLng; fitKey?: string;
 }) {
   const ref = useRef<MapView>(null);
