@@ -32,7 +32,7 @@ async function photonReverse(p: LatLng): Promise<string | null> {
   if (!f) return null;
   return [f.name, [f.housenumber, f.street].filter(Boolean).join(" "), f.district ?? f.locality, f.city ?? f.county].filter(Boolean).join(", ") || null;
 }
-let provider: "google" | "openstreetmap" | "demo" = "demo";
+let provider: "google" | "geoapify" | "openstreetmap" | "demo" = "demo";
 export const mapsMode = () => provider;
 const up = () => Date.now() > downUntil;
 const down = () => { downUntil = Date.now() + 60_000; provider = "demo"; };

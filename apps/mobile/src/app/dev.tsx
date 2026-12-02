@@ -32,7 +32,7 @@ export default function DevPanel() {
         <KeyValue k="Backend" v={SUPABASE_URL.replace(/^https?:\/\//, "")} />
         <KeyValue k="Server simulation" v={ctx?.simulation_enabled ? "Enabled" : "Disabled"} />
         <KeyValue k="Payments mode" v={ctx?.payments_mode ?? "—"} />
-        <KeyValue k="Maps" v={{ google: "Google (live traffic)", openstreetmap: "OpenStreetMap + OSRM (free)", demo: "Offline fallback" }[mapsMode()]} />
+        <KeyValue k="Maps" v={{ google: "Google (live traffic)", geoapify: "Geoapify (free tier)", openstreetmap: "OpenStreetMap + OSRM (free)", demo: "Offline fallback" }[mapsMode()]} />
         <KeyValue k="Signed in as" v={ctx?.profile.email ?? "—"} />
         <KeyValue k="Mode / driver status" v={`${ctx?.profile.active_mode} / ${ctx?.driver?.status ?? "not a driver"}`} />
       </Card>

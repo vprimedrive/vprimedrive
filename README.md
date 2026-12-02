@@ -220,7 +220,9 @@ How it works: the amount always comes from the database. Webhooks are authentica
   (free-flow times × `MAPS_DURATION_FACTOR`, default 1.5, for city traffic) and **Photon** for place search.
   Photon refuses requests from Supabase's servers, so the app searches Photon directly from the phone and falls back to built-in popular places if that fails too.
   Android builds without a Google key show an OpenStreetMap map (Leaflet in a WebView) instead of Google Maps.
-- **Google (recommended for production):** set `GOOGLE_MAPS_API_KEY` as an edge-function secret (Places API (New), Routes API, Geocoding API)
+- **Geoapify (recommended, free, no card):** set `GEOAPIFY_API_KEY` as an edge-function secret. Free tier: 3,000 requests/day, commercial use allowed.
+  It gives reliable search, addresses and traffic-aware road routes from the server. Provider order: Google → Geoapify → OpenStreetMap; each falls through to the next if it isn't configured or refuses.
+- **Google:** set `GOOGLE_MAPS_API_KEY` as an edge-function secret (Places API (New), Routes API, Geocoding API)
   for live-traffic ETAs and Google search, and `GOOGLE_MAPS_ANDROID_KEY` / `GOOGLE_MAPS_IOS_KEY` as EAS env vars for native Google map tiles.
 - The public OSRM/Photon servers are for light use. For a big launch, self-host them and set `OSRM_URL` / `PHOTON_URL`.
 

@@ -1,8 +1,9 @@
 // Maps proxy: place search, road routes and reverse geocoding.
 // POST { action: "search", query, lat?, lng? } | { action: "route", from, to } | { action: "reverse", lat, lng }
 //
-// Providers:
-//  - Google (Places, Routes with live traffic, Geocoding) when GOOGLE_MAPS_API_KEY is set.
+// Providers, tried in order (each falls through to the next if it isn't configured or refuses):
+//  - Google (Places, Routes with live traffic, Geocoding) when GOOGLE_MAPS_API_KEY is set (needs active billing).
+//  - Geoapify (free tier: 3,000 requests/day, no card) when GEOAPIFY_API_KEY is set.
 //  - Otherwise free open data: Photon (OpenStreetMap search/reverse) and OSRM (road routing).
 //    OSRM gives free-flow driving times, so durations are multiplied by MAPS_DURATION_FACTOR
 //    (default 1.5) to approximate Nigerian city traffic. The fare is still set by the GPS meter.
@@ -11,6 +12,7 @@ import { corsHeaders, errorResponse, json } from "../_shared/http.ts";
 import { userClient } from "../_shared/clients.ts";
 
 const KEY = Deno.env.get("GOOGLE_MAPS_API_KEY");
+const GEOAPIFY = Deno.env.get("GEOAPIFY_API_KEY");
 const PHOTON = (Deno.env.get("PHOTON_URL") ?? "https://photon.komoot.io").replace(/\/$/, "");
 const OSRM = (Deno.env.get("OSRM_URL") ?? "https://router.project-osrm.org").replace(/\/$/, "");
 const FACTOR = Number(Deno.env.get("MAPS_DURATION_FACTOR") ?? "1.5") || 1.5;
@@ -25,10 +27,19 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const action = body.action as "search" | "route" | "reverse";
     if (!["search", "route", "reverse"].includes(action)) return errorResponse("Unknown action");
-    if (KEY) {
-      // If Google refuses (billing not active, quota, outage), fall back to OpenStreetMap so booking never breaks.
-      try { return json({ ...(await google[action](body)), provider: "google" }); }
-      catch (e) { if ((e as { status?: number }).status === 404 && action === "route") throw e; console.warn("google maps failed, using openstreetmap:", (e as Error).message); }
+    // Fall through providers so booking never breaks (billing off, quota, outage).
+    const chain: [string, Provider][] = [];
+    if (KEY) chain.push(["google", google]);
+    if (GEOAPIFY) chain.push(["geoapify", geoapify]);
+    for (const [name, p] of chain) {
+      try {
+        const r = await p[action](body);
+        if (action === "search" && !(r as { results: unknown[] }).results.length) continue; // try the next provider
+        return json({ ...r, provider: name });
+      } catch (e) {
+        if ((e as { status?: number }).status === 404 && action === "route") throw e;
+        console.warn(`${name} maps failed, trying next provider:`, (e as Error).message);
+      }
     }
     return json({ ...(await open[action](body)), provider: "openstreetmap" });
   } catch (e) {
@@ -39,8 +50,10 @@ Deno.serve(async (req) => {
 
 const fail = (message: string, status = 502) => Object.assign(new Error(message), { status });
 
+type Provider = Record<"search" | "route" | "reverse", (body: any) => Promise<Record<string, unknown>>>;
+
 // ------------------------------------------------------------------ Google
-const google = {
+const google: Provider = {
   async search(body: any) {
     const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
       method: "POST",
@@ -81,6 +94,52 @@ const google = {
   },
 };
 
+// ------------------------------------------------------------------ Geoapify (OpenStreetMap-based, free tier)
+/** Google encoded-polyline (precision 5) so the app decodes every provider the same way. */
+function encodePolyline(points: [number, number][]) {
+  let out = "", plat = 0, plng = 0;
+  const enc = (v: number) => { v = v < 0 ? ~(v << 1) : v << 1; let s = ""; while (v >= 0x20) { s += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
+  for (const [lat, lng] of points) {
+    const la = Math.round(lat * 1e5), ln = Math.round(lng * 1e5);
+    out += enc(la - plat) + enc(ln - plng); plat = la; plng = ln;
+  }
+  return out;
+}
+const geoapify: Provider = {
+  async search(body: any) {
+    const q = String(body.query ?? "").trim().slice(0, 120);
+    if (q.length < 2) return { results: [] };
+    const u = new URL("https://api.geoapify.com/v1/geocode/autocomplete");
+    u.searchParams.set("text", q); u.searchParams.set("filter", "countrycode:ng"); u.searchParams.set("limit", "8");
+    u.searchParams.set("format", "json"); u.searchParams.set("lang", "en"); u.searchParams.set("apiKey", GEOAPIFY!);
+    if (body.lat != null && body.lng != null) u.searchParams.set("bias", `proximity:${Number(body.lng)},${Number(body.lat)}`);
+    const res = await fetch(u);
+    const data = await res.json();
+    if (!res.ok) throw fail(data.message ?? `Geoapify search ${res.status}`);
+    return { results: (data.results ?? []).map((r: any) => ({
+      id: `geo-${r.place_id}`, name: r.name ?? r.address_line1 ?? r.formatted, address: r.address_line2 ?? r.formatted, lat: r.lat, lng: r.lon })) };
+  },
+  async route(body: any) {
+    const u = new URL("https://api.geoapify.com/v1/routing");
+    u.searchParams.set("waypoints", `${Number(body.from.lat)},${Number(body.from.lng)}|${Number(body.to.lat)},${Number(body.to.lng)}`);
+    u.searchParams.set("mode", "drive"); u.searchParams.set("traffic", "approximated"); u.searchParams.set("apiKey", GEOAPIFY!);
+    const res = await fetch(u);
+    const data = await res.json();
+    if (!res.ok) throw fail(data.message ?? `Geoapify route ${res.status}`);
+    const f = data.features?.[0];
+    if (!f) throw fail("No route found", 404);
+    const lines: [number, number][][] = f.geometry.type === "MultiLineString" ? f.geometry.coordinates : [f.geometry.coordinates];
+    const pts = lines.flat().map(([lng, lat]) => [lat, lng] as [number, number]);
+    return { distance_m: Math.round(f.properties.distance), duration_s: Math.round(f.properties.time), polyline: encodePolyline(pts) };
+  },
+  async reverse(body: any) {
+    const res = await fetch(`https://api.geoapify.com/v1/geocode/reverse?lat=${Number(body.lat)}&lon=${Number(body.lng)}&format=json&lang=en&apiKey=${GEOAPIFY}`);
+    const data = await res.json();
+    if (!res.ok) throw fail(data.message ?? `Geoapify reverse ${res.status}`);
+    return { address: data.results?.[0]?.formatted ?? null };
+  },
+};
+
 // ------------------------------------------------------------------ OpenStreetMap (free)
 function label(p: any) {
   const name = p.name ?? [p.housenumber, p.street].filter(Boolean).join(" ") ?? p.city;
@@ -89,7 +148,7 @@ function label(p: any) {
   return { name: name || p.city || p.state || "Unnamed place", address: parts.join(", ") || p.country || "Nigeria" };
 }
 
-const open = {
+const open: Provider = {
   async search(body: any) {
     const q = String(body.query ?? "").trim().slice(0, 120);
     if (q.length < 2) return { results: [] };
