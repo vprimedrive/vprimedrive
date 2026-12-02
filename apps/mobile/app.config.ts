@@ -1,3 +1,5 @@
+// @ts-ignore Node built-in; app.config.ts is evaluated by Expo in Node.
+import { existsSync } from "fs";
 import type { ExpoConfig } from "expo/config";
 
 // Build-time config. Public values only — never put secrets here.
@@ -27,6 +29,10 @@ const config: ExpoConfig = {
   },
   android: {
     package: "app.waka.mobile",
+    // Firebase config for push (FCM). On EAS it comes from the GOOGLE_SERVICES_JSON file variable;
+    // locally from ./google-services.json if present (it's git-ignored).
+    ...(process.env.GOOGLE_SERVICES_JSON || existsSync("./google-services.json")
+      ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json" } : {}),
     adaptiveIcon: {
       backgroundColor: "#FFFFFF",
       foregroundImage: "./assets/images/android-icon-foreground.png",

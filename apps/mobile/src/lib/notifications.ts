@@ -4,8 +4,15 @@ import Constants from "expo-constants";
 import { Platform } from "react-native";
 import { rpc } from "./supabase";
 
+export const PUSH_OK_KEY = "waka.push.ok";
+
+// While the app is open, realtime already shows each notification (showOnce), so a remote push
+// arriving at the same time is not shown again.
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  handleNotification: async (n) => {
+    const remote = (n.request.trigger as { type?: string } | null)?.type === "push";
+    return { shouldShowBanner: !remote, shouldShowList: !remote, shouldPlaySound: !remote, shouldSetBadge: false };
+  },
 });
 
 /** Registers for Expo push and stores the token. Silently skipped where unsupported. */
@@ -22,6 +29,7 @@ export async function registerForPush(): Promise<string | null> {
     if (!projectId) return null; // push needs an EAS project id; in-app notifications still work
     const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     await rpc("register_push_token", { p_token: token });
+    await AsyncStorage.setItem(PUSH_OK_KEY, "1").catch(() => {});
     return token;
   } catch {
     return null;

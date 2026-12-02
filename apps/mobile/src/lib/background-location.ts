@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import { Platform } from "react-native";
-import { showOnce } from "./notifications";
+import { PUSH_OK_KEY, showOnce } from "./notifications";
 import { rpc, supabase } from "./supabase";
 import { simulator } from "./simulator";
 
@@ -29,6 +29,7 @@ let lastPoll = 0;
 async function pollNotifications() {
   if (Date.now() - lastPoll < 8000) return;
   lastPoll = Date.now();
+  if ((await AsyncStorage.getItem(PUSH_OK_KEY)) === "1") return; // real push is delivering these
   const since = (await AsyncStorage.getItem(SINCE_KEY)) ?? new Date(Date.now() - 60_000).toISOString();
   const { data } = await supabase.from("notifications").select("id,type,title,body,data,created_at")
     .is("read_at", null).gt("created_at", since).order("created_at").limit(5);
