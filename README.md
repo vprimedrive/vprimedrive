@@ -225,10 +225,12 @@ How it works: the amount always comes from the database. Webhooks are authentica
 - The public OSRM/Photon servers are for light use. For a big launch, self-host them and set `OSRM_URL` / `PHOTON_URL`.
 
 ### Push notifications
-In-app notifications work through Realtime out of the box. For push:
-1. Create an EAS project and set `EAS_PROJECT_ID`.
-2. Set `PUSH_WEBHOOK_SECRET` (and optionally `EXPO_ACCESS_TOKEN`) as function secrets.
-3. Under *Database → Webhooks*, add an **INSERT on `public.notifications`** webhook that calls `send-push` with the header `x-webhook-secret: <secret>`.
+- **Android push is set up:** Firebase project `waka-84de9`, app `app.waka.mobile`. The FCM v1 service-account key is stored in Expo (EAS credentials), and
+  `google-services.json` is an EAS file variable `GOOGLE_SERVICES_JSON` (git-ignored locally). Its Android API key only works for `app.waka.mobile` signed with the EAS keystore.
+- New rows in `notifications` trigger the `send-push` edge function (pg_net), which sends through Expo's push service. Ride requests use the high-priority `ride-requests` channel.
+- If push isn't available on a device, online drivers still get alerts: the background location service checks for new requests and messages and shows them locally.
+  Each notification is shown only once, whichever route delivers it.
+- iOS push needs an Apple Developer account (APNs key via `eas credentials`).
 
 ### Phone verification
 Configure an SMS provider (Twilio, MessageBird, etc.) in Supabase Auth. The *Verify* screen then sends and checks OTPs, and `sync_phone_verification()` marks the profile as verified.
