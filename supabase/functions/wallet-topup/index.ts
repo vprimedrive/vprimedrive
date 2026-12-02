@@ -40,7 +40,7 @@ export async function handle(req: Request): Promise<Response> {
         return json({ mode: "paystack", charged: true, result: await settleTopup(topup.reference, v), reference: topup.reference });
       }
     }
-    const init = await provider.initialize({ email, amountKobo: topup.amount_kobo, reference: topup.reference, metadata, callbackUrl: Deno.env.get("PAYSTACK_CALLBACK_URL") ?? undefined });
+    const init = await provider.initialize({ email, amountKobo: topup.amount_kobo, reference: topup.reference, metadata, callbackUrl: Deno.env.get("PAYSTACK_CALLBACK_URL") ?? "waka://payment-complete" });
     await serviceClient().from("wallet_topups").update({ authorization_url: init.authorizationUrl }).eq("id", topup.id);
     return json({ mode: "paystack", authorization_url: init.authorizationUrl, reference: topup.reference });
   } catch (e) {

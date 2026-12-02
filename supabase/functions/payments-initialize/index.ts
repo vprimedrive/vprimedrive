@@ -44,7 +44,7 @@ export async function handle(req: Request): Promise<Response> {
 
     const init = await provider.initialize({
       email, amountKobo: payment.amount_kobo, reference: payment.reference, metadata,
-      callbackUrl: Deno.env.get("PAYSTACK_CALLBACK_URL") ?? undefined,
+      callbackUrl: Deno.env.get("PAYSTACK_CALLBACK_URL") ?? "waka://payment-complete",
     });
     await admin.from("payments").update({ authorization_url: init.authorizationUrl, access_code: init.accessCode }).eq("id", payment.id);
     return json({ mode: "paystack", authorization_url: init.authorizationUrl, reference: payment.reference, payment_id: payment.id });

@@ -17,7 +17,7 @@ export async function handle(req: Request): Promise<Response> {
       email: auth.user.email ?? `${auth.user.id}@users.waka.app`,
       amountKobo: 5000,
       reference,
-      callbackUrl: Deno.env.get("PAYSTACK_CALLBACK_URL") ?? undefined,
+      callbackUrl: Deno.env.get("PAYSTACK_CALLBACK_URL") ?? "waka://payment-complete",
       metadata: { purpose: "add_card", user_id: auth.user.id },
     });
     return json({ authorization_url: init.authorizationUrl, reference });
