@@ -6,10 +6,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f supabase/functions/.env ] && npx supabase secrets set --env-file supabase/functions/.env
-for f in payments-initialize payments-verify payments-add-card payments-refund wallet-topup payout-account payouts-process maps; do
-  npx supabase functions deploy "$f"
-done
-# Called by Paystack / database webhooks, which don't carry a Supabase JWT (they're HMAC / secret-authenticated).
-npx supabase functions deploy paystack-webhook --no-verify-jwt
+# All payment actions (and the Paystack webhook) are served by one function:
+#   /functions/v1/payments/<action>. It checks the caller itself, and Paystack's webhook has no JWT.
+npx supabase functions deploy payments --no-verify-jwt
+npx supabase functions deploy maps
 npx supabase functions deploy send-push --no-verify-jwt
-echo "Deployed. Set the Paystack webhook URL to: https://<project-ref>.supabase.co/functions/v1/paystack-webhook"
+echo "Deployed. Paystack webhook URL: https://<project-ref>.supabase.co/functions/v1/payments/paystack-webhook"

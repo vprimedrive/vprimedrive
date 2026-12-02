@@ -5,7 +5,7 @@ import { corsHeaders, errorResponse, json } from "../_shared/http.ts";
 import { userClient } from "../_shared/clients.ts";
 import { paystack } from "../_shared/paystack.ts";
 
-Deno.serve(async (req) => {
+export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const { data: auth } = await userClient(req).auth.getUser();
   if (!auth?.user) return errorResponse("Sign in required", 401);
@@ -24,4 +24,6 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse((e as Error).message, 500);
   }
-});
+}
+
+if (import.meta.main) Deno.serve(handle);

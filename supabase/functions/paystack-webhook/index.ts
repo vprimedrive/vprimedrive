@@ -7,7 +7,7 @@ import { verifyPaystackSignature } from "../_shared/paystack-signature.ts";
 import { paystack } from "../_shared/paystack.ts";
 import { settle, settleTopup } from "../_shared/settle.ts";
 
-Deno.serve(async (req) => {
+export async function handle(req: Request): Promise<Response> {
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
   const secret = Deno.env.get("PAYSTACK_SECRET_KEY") ?? "";
   const raw = await req.text();
@@ -70,4 +70,6 @@ Deno.serve(async (req) => {
     // 500 makes Paystack retry later; every settlement is idempotent.
     return json({ error: (e as Error).message }, 500);
   }
-});
+}
+
+if (import.meta.main) Deno.serve(handle);

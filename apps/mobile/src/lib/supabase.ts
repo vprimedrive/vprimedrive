@@ -26,8 +26,11 @@ export async function rpc<T = any>(fn: string, args?: Record<string, unknown>): 
   return data as T;
 }
 
+/** Payment actions are served by the single `payments` edge function. */
+const PAYMENT_ACTIONS = new Set(["payments-initialize", "payments-verify", "payments-add-card", "payments-refund", "wallet-topup", "payout-account", "payouts-process"]);
+
 export async function invoke<T = any>(fn: string, body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke(fn, { body });
+  const { data, error } = await supabase.functions.invoke(PAYMENT_ACTIONS.has(fn) ? `payments/${fn}` : fn, { body });
   if (error) {
     let message = error.message;
     try {

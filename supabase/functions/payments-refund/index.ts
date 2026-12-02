@@ -4,7 +4,7 @@ import { corsHeaders, errorResponse, json } from "../_shared/http.ts";
 import { serviceClient, userClient } from "../_shared/clients.ts";
 import { paystack } from "../_shared/paystack.ts";
 
-Deno.serve(async (req) => {
+export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     const { dispute_id, amount_kobo, decision } = await req.json();
@@ -20,4 +20,6 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse((e as Error).message, 500);
   }
-});
+}
+
+if (import.meta.main) Deno.serve(handle);

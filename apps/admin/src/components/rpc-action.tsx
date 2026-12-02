@@ -54,7 +54,8 @@ export function RpcAction(props: {
     let data: unknown = null;
     let message: string | null = null;
     if (props.edge) {
-      const r = await sb.functions.invoke(props.fn, { body: { ...props.args, ...extra } });
+      // Payment actions are served by the single `payments` edge function.
+      const r = await sb.functions.invoke(props.fn.startsWith("payment") || props.fn.startsWith("payout") || props.fn === "wallet-topup" ? `payments/${props.fn}` : props.fn, { body: { ...props.args, ...extra } });
       data = r.data;
       if (r.error) {
         message = r.error.message;

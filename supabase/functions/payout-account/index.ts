@@ -7,7 +7,7 @@ import { serviceClient, userClient } from "../_shared/clients.ts";
 import { NIGERIAN_BANKS } from "../_shared/banks.ts";
 import { paystack } from "../_shared/paystack.ts";
 
-Deno.serve(async (req) => {
+export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     const body = await req.json();
@@ -38,4 +38,6 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse((e as Error).message, 500);
   }
-});
+}
+
+if (import.meta.main) Deno.serve(handle);

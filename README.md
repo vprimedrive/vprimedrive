@@ -185,7 +185,7 @@ Deploying everything: `npx supabase link --project-ref <ref>`, fill in `supabase
    npx supabase functions deploy payments-initialize payments-verify payments-add-card maps
    npx supabase functions deploy paystack-webhook send-push --no-verify-jwt
    ```
-3. In the Paystack dashboard (*Settings → API Keys & Webhooks*), set the webhook URL to `https://<project>.supabase.co/functions/v1/paystack-webhook`.
+3. In the Paystack dashboard (*Settings → API Keys & Webhooks*), set the webhook URL to `https://<project>.supabase.co/functions/v1/payments/paystack-webhook`.
 4. In the admin dashboard, go to *Settings* and set **Payments mode** to **Paystack**.
 5. **Automatic payouts**: in Paystack, enable Transfers, fund your Paystack balance, and **disable "Confirm transfers before sending (OTP)"** under *Settings → Preferences* so the API can send payouts. Set the automatic payout limit in WAKA *Settings*. Transfer results arrive through the same webhook (`transfer.success`, `transfer.failed`, `transfer.reversed`).
 6. **Card refunds** use the Paystack Refund API from *Support & disputes → Refund to card*.
