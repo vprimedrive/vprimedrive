@@ -2,7 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import { Platform } from "react-native";
-import { rpc } from "./supabase";
+import { showOnce } from "./notifications";
+import { rpc, supabase } from "./supabase";
 import { simulator } from "./simulator";
 
 /**
@@ -17,6 +18,24 @@ import { simulator } from "./simulator";
 export const TASK = "waka-driver-location";
 const STATE_KEY = "waka.tracking";
 const QUEUE_KEY = "waka.tracking.queue";
+const SINCE_KEY = "waka.tracking.notified_since";
+let lastPoll = 0;
+
+/**
+ * While the driver is online the background service is already running, so it also checks for
+ * new ride requests and messages and shows them as phone notifications. This works without
+ * Firebase push; with push configured, showOnce() keeps them from appearing twice.
+ */
+async function pollNotifications() {
+  if (Date.now() - lastPoll < 8000) return;
+  lastPoll = Date.now();
+  const since = (await AsyncStorage.getItem(SINCE_KEY)) ?? new Date(Date.now() - 60_000).toISOString();
+  const { data } = await supabase.from("notifications").select("id,type,title,body,data,created_at")
+    .is("read_at", null).gt("created_at", since).order("created_at").limit(5);
+  if (!data?.length) return;
+  for (const n of data) await showOnce(n as any);
+  await AsyncStorage.setItem(SINCE_KEY, data[data.length - 1].created_at);
+}
 
 export type TrackingMode = { mode: "online" } | { mode: "trip"; tripId: string };
 
@@ -45,6 +64,7 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ 
       const last = fixes[fixes.length - 1];
       await rpc("update_driver_location", { p_lat: last.lat, p_lng: last.lng, p_heading: last.heading, p_speed: last.speed, p_accuracy: last.accuracy });
     }
+    await pollNotifications().catch(() => {});
   } catch {
     // Never throw from a background task.
   }
@@ -69,6 +89,7 @@ export async function syncBackgroundTracking(desired: TrackingMode | null): Prom
     const bg = await Location.requestBackgroundPermissionsAsync();
     if (bg.status !== "granted") return false;
     await AsyncStorage.setItem(STATE_KEY, JSON.stringify(desired));
+    if (!running) await AsyncStorage.setItem(SINCE_KEY, new Date().toISOString());
     if (running && current === key) return true;
     if (running) await Location.stopLocationUpdatesAsync(TASK);
     const trip = desired.mode === "trip";

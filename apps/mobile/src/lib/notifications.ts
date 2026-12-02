@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
@@ -32,5 +33,26 @@ export async function showLocal(title: string, body: string, data?: Record<strin
   try {
     if (Platform.OS === "web") return;
     await Notifications.scheduleNotificationAsync({ content: { title, body, data: data ?? {} }, trigger: null });
+  } catch {}
+}
+
+const SHOWN_KEY = "waka.notifications.shown";
+
+/**
+ * Show a server notification as a phone notification exactly once, whether it arrived
+ * through realtime (app open) or the driver's background service poll (app minimised).
+ */
+export async function showOnce(n: { id: string; type?: string; title: string; body: string; data?: Record<string, unknown> }) {
+  try {
+    if (Platform.OS === "web") return;
+    const shown: string[] = JSON.parse((await AsyncStorage.getItem(SHOWN_KEY)) ?? "[]");
+    if (shown.includes(n.id)) return;
+    await AsyncStorage.setItem(SHOWN_KEY, JSON.stringify([...shown, n.id].slice(-100)));
+    const urgent = n.type === "ride_request";
+    await Notifications.scheduleNotificationAsync({
+      content: { title: n.title, body: n.body, data: { ...(n.data ?? {}), notification_id: n.id }, sound: "default",
+        ...(urgent ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}) },
+      trigger: urgent && Platform.OS === "android" ? { channelId: "ride-requests" } : null,
+    });
   } catch {}
 }

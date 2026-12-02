@@ -1,7 +1,10 @@
+import * as Notifications from "expo-notifications";
+import { router } from "expo-router";
+import { Platform } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { registerForPush, showLocal } from "@/lib/notifications";
+import { registerForPush, showOnce } from "@/lib/notifications";
 import { channelName } from "@/lib/channel-name";
 import { rpc, supabase } from "@/lib/supabase";
 
@@ -62,11 +65,23 @@ export function useAppContext() {
 function RealtimeNotifications({ userId }: { userId: string }) {
   const qc = useQueryClient();
   useEffect(() => {
+    const open = (d: Record<string, any>) => {
+      if (d?.conversation_id) router.push(`/chat/${d.conversation_id}`);
+      else if (d?.trip_id) router.push(`/trip/${d.trip_id}`);
+      else if (d?.direct || (d?.ride_request_id && !d?.driver_id)) router.push("/(driver)");
+      else if (d?.driver_id) router.push("/my-drivers");
+    };
+    if (Platform.OS === "web") return;
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => open(r.notification.request.content.data as Record<string, any>));
+    Notifications.getLastNotificationResponseAsync().then((r) => r && open(r.notification.request.content.data as Record<string, any>)).catch(() => {});
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
     registerForPush();
     const ch = supabase.channel(channelName(`notifications:${userId}`))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, (payload) => {
-        const n = payload.new as { title: string; body: string; data: Record<string, unknown> };
-        showLocal(n.title, n.body, n.data);
+        const n = payload.new as { id: string; type: string; title: string; body: string; data: Record<string, unknown> };
+        showOnce(n);
         qc.invalidateQueries({ queryKey: ["context"] });
         qc.invalidateQueries({ queryKey: ["notifications"] });
       })
