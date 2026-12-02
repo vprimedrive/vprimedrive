@@ -23,10 +23,14 @@ Deno.serve(async (req) => {
   if (!auth?.user) return errorResponse("Sign in required", 401);
   try {
     const body = await req.json();
-    const fn = KEY ? google : open;
     const action = body.action as "search" | "route" | "reverse";
     if (!["search", "route", "reverse"].includes(action)) return errorResponse("Unknown action");
-    return json({ ...(await fn[action](body)), provider: KEY ? "google" : "openstreetmap" });
+    if (KEY) {
+      // If Google refuses (billing not active, quota, outage), fall back to OpenStreetMap so booking never breaks.
+      try { return json({ ...(await google[action](body)), provider: "google" }); }
+      catch (e) { if ((e as { status?: number }).status === 404 && action === "route") throw e; console.warn("google maps failed, using openstreetmap:", (e as Error).message); }
+    }
+    return json({ ...(await open[action](body)), provider: "openstreetmap" });
   } catch (e) {
     const status = (e as { status?: number }).status ?? 502;
     return errorResponse((e as Error).message, status);
@@ -64,6 +68,7 @@ const google = {
       }),
     });
     const data = await res.json();
+    if (!res.ok) throw fail(data.error?.message ?? "Route failed");
     const r = data.routes?.[0];
     if (!r) throw fail("No route found", 404);
     return { distance_m: r.distanceMeters, duration_s: parseInt(String(r.duration).replace("s", ""), 10), polyline: r.polyline.encodedPolyline };
@@ -71,6 +76,7 @@ const google = {
   async reverse(body: any) {
     const res = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?latlng=${Number(body.lat)},${Number(body.lng)}&key=${KEY}`);
     const data = await res.json();
+    if (data.status && !["OK", "ZERO_RESULTS"].includes(data.status)) throw fail(data.error_message ?? data.status);
     return { address: data.results?.[0]?.formatted_address ?? null };
   },
 };
