@@ -5,6 +5,7 @@
 import { corsHeaders, errorResponse, json } from "../_shared/http.ts";
 import { serviceClient, userClient } from "../_shared/clients.ts";
 import { paystack } from "../_shared/paystack.ts";
+import { payerEmail } from "../_shared/email.ts";
 import { settle } from "../_shared/settle.ts";
 
 export async function handle(req: Request): Promise<Response> {
@@ -26,7 +27,7 @@ export async function handle(req: Request): Promise<Response> {
     if (!secret) return errorResponse("Paystack is not configured on the server (PAYSTACK_SECRET_KEY).", 503);
     const provider = paystack(secret);
     const admin = serviceClient();
-    const email = auth.user.email ?? `${auth.user.id}@users.waka.app`;
+    const email = payerEmail(auth.user);
     const metadata = { trip_id, payment_id: payment.id, purpose: payment.purpose };
 
     if (payment_method_id) {

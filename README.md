@@ -189,6 +189,8 @@ Deploying everything: `npx supabase link --project-ref <ref>`, fill in `supabase
 4. In the admin dashboard, go to *Settings* and set **Payments mode** to **Paystack**.
 5. **Automatic payouts**: in Paystack, enable Transfers, fund your Paystack balance, and **disable "Confirm transfers before sending (OTP)"** under *Settings → Preferences* so the API can send payouts. Set the automatic payout limit in WAKA *Settings*. Transfer results arrive through the same webhook (`transfer.success`, `transfer.failed`, `transfer.reversed`).
 6. **Card refunds** use the Paystack Refund API from *Support & disputes → Refund to card*.
+7. **Test without the checkout page:** with a `sk_test_` key and developer simulation on, `POST /functions/v1/payments/dev-test-charge` (signed in) pays your own wallet top-up (`{"kind":"wallet_topup","amount_kobo":200000}`) or trip (`{"kind":"trip","trip_id":"…"}`) with Paystack's official test card. It is refused with a live key.
+8. Demo accounts use `@waka.test` emails, which Paystack rejects; the server sends `name.<id>@example.com` for those instead, so receipts never reach a stranger.
 
 How it works: the amount always comes from the database. Webhooks are authenticated by **HMAC-SHA512** and re-verified with Paystack's API. Settlement (`finalize_payment`) is idempotent and rejects amount mismatches. Saved cards are stored only as Paystack **authorization tokens** in a table that clients cannot read. No card numbers or CVVs ever touch WAKA. `simulate_payment` is refused in Paystack mode, so production never has fake successes.
 

@@ -4,6 +4,7 @@
 import { corsHeaders, errorResponse, json } from "../_shared/http.ts";
 import { userClient } from "../_shared/clients.ts";
 import { paystack } from "../_shared/paystack.ts";
+import { payerEmail } from "../_shared/email.ts";
 
 export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -14,7 +15,7 @@ export async function handle(req: Request): Promise<Response> {
   try {
     const reference = `WAKACARD-${crypto.randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase()}`;
     const init = await paystack(secret).initialize({
-      email: auth.user.email ?? `${auth.user.id}@users.waka.app`,
+      email: payerEmail(auth.user),
       amountKobo: 5000,
       reference,
       callbackUrl: Deno.env.get("PAYSTACK_CALLBACK_URL") ?? "waka://payment-complete",

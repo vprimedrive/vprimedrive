@@ -4,6 +4,7 @@
 import { corsHeaders, errorResponse, json } from "../_shared/http.ts";
 import { serviceClient, userClient } from "../_shared/clients.ts";
 import { paystack } from "../_shared/paystack.ts";
+import { payerEmail } from "../_shared/email.ts";
 import { settleTopup } from "../_shared/settle.ts";
 
 
@@ -30,7 +31,7 @@ export async function handle(req: Request): Promise<Response> {
     if (topup.provider === "simulated") return json({ mode: "simulated", topup });
     if (!secret) return errorResponse("Paystack is not configured on the server (PAYSTACK_SECRET_KEY).", 503);
     const provider = paystack(secret);
-    const email = auth.user.email ?? `${auth.user.id}@users.waka.app`;
+    const email = payerEmail(auth.user);
     const metadata = { purpose: "wallet_topup", topup_id: topup.id, user_id: auth.user.id };
 
     if (body.payment_method_id) {

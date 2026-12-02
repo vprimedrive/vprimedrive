@@ -14,10 +14,12 @@ import { handle as walletTopup } from "../wallet-topup/index.ts";
 import { handle as payoutAccount } from "../payout-account/index.ts";
 import { handle as payoutsProcess } from "../payouts-process/index.ts";
 import { handle as webhook } from "../paystack-webhook/index.ts";
+import { handle as devTestCharge } from "../dev-test-charge/index.ts";
 
 const routes: Record<string, (req: Request) => Promise<Response>> = {
   "payments-initialize": initialize, "payments-verify": verify, "payments-add-card": addCard, "payments-refund": refund,
   "wallet-topup": walletTopup, "payout-account": payoutAccount, "payouts-process": payoutsProcess, "paystack-webhook": webhook,
+  "dev-test-charge": devTestCharge,
 };
 
 Deno.serve(async (req) => {
