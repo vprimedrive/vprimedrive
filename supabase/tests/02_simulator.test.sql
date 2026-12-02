@@ -64,3 +64,37 @@ do $$ begin
   raise notice 'ok - admins see everything through the views';
 end $$;
 reset role;
+
+-- Driver-side solo testing
+update public.app_settings set value = 'true' where key = 'simulation_enabled';
+update public.app_settings set value = '"simulated"' where key = 'payments_mode';
+set role authenticated;
+do $$
+declare
+  musa uuid := '00000000-0000-4000-a000-000000000201';
+  r jsonb; o record; tid uuid; v jsonb; t0 bigint; pts jsonb := '[]'; i int; before bigint; res jsonb;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', musa, 'role', 'authenticated')::text, false);
+  perform set_config('request.jwt.claim.sub', musa::text, false);
+  if (select count(*) from public.trips where driver_id = musa and status in ('accepted','arrived','in_progress')) = 0 then
+    perform public.driver_set_online(true, 6.4300, 3.4210);
+    r := public.dev_send_test_request();
+    if r ->> 'status' <> 'searching' or auth.uid() <> musa then raise exception 'FAIL: test request not created / identity not restored'; end if;
+    select * into o from public.get_my_offers() limit 1;
+    if o.offer_id is null then raise exception 'FAIL: driver did not receive the test request'; end if;
+    raise notice 'ok - sim: driver can send themselves a test ride request';
+    tid := (public.respond_to_offer(o.offer_id, true) ->> 'trip_id')::uuid;
+    perform public.driver_mark_arrived(tid);
+    v := public.driver_start_trip(tid);
+    t0 := floor(extract(epoch from (v #>> '{trip,started_at}')::timestamptz) * 1000)::bigint;
+    for i in 0..10 loop pts := pts || jsonb_build_object('lat', 6.43 + i * 0.00018, 'lng', 3.42, 't', t0 + i * 2000, 'speed', 10, 'accuracy', 5); end loop;
+    perform public.ingest_trip_locations(tid, pts, 'simulator');
+    perform public.driver_end_trip(tid);
+    before := (select balance_kobo from public.wallets where user_id = musa);
+    res := public.dev_passenger_pay(tid);
+    if res ->> 'status' <> 'success' then raise exception 'FAIL: demo passenger payment %', res; end if;
+    if (select balance_kobo from public.wallets where user_id = musa) <= before then raise exception 'FAIL: driver wallet not credited'; end if;
+    raise notice 'ok - sim: demo passenger pays and the driver wallet is credited';
+  end if;
+end $$;
+reset role;

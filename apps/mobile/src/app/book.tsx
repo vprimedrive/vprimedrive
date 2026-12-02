@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { FlatList, Pressable, TextInput, View } from "react-native";
-import { Banner, ListItem, Row, Text } from "@/components/ui";
+import { Banner, ListItem, Row, SectionTitle, Text } from "@/components/ui";
 import { useBooking, type Stop } from "@/hooks/use-booking";
 import { getCurrentLocation } from "@/lib/location";
 import { reverseGeocode, searchPlaces } from "@/lib/maps";
@@ -21,6 +21,11 @@ export default function Book() {
   const near = booking.pickup ?? undefined;
   const results = useQuery({ queryKey: ["places", debounced, near?.lat], queryFn: () => searchPlaces(debounced, near) });
   const saved = useQuery({ queryKey: ["saved_places"], queryFn: async () => (await supabase.from("saved_places").select("*")).data ?? [] });
+  const recent = useQuery({ queryKey: ["recent-destinations"], queryFn: async () => {
+    const { data } = await supabase.from("trips").select("dropoff_address,dropoff_lat,dropoff_lng,created_at").order("created_at", { ascending: false }).limit(20);
+    const seen = new Set<string>();
+    return (data ?? []).filter((t) => !seen.has(t.dropoff_address) && seen.add(t.dropoff_address)).slice(0, 3);
+  } });
 
   function choose(stop: Stop) {
     if (field === "pickup") {
@@ -52,7 +57,12 @@ export default function Book() {
         keyExtractor={(p) => p.id}
         ListHeaderComponent={<View style={{ gap: 2, marginBottom: 6 }}>
           {field === "pickup" && <ListItem icon="locate" title="Use my current location" onPress={useMyLocation} />}
+          {!q && Boolean(saved.data?.length) && <SectionTitle>Saved places</SectionTitle>}
           {!q && (saved.data ?? []).map((p: any) => <ListItem key={p.id} icon="bookmark" title={p.label} subtitle={p.address} onPress={() => choose({ lat: p.lat, lng: p.lng, address: p.address, name: p.label })} />)}
+          {!q && field === "dropoff" && Boolean(recent.data?.length) && <SectionTitle>Recent trips</SectionTitle>}
+          {!q && field === "dropoff" && (recent.data ?? []).map((t: any) => <ListItem key={t.dropoff_address} icon="time-outline" title={t.dropoff_address.split(",")[0]} subtitle={t.dropoff_address}
+            onPress={() => choose({ lat: t.dropoff_lat, lng: t.dropoff_lng, address: t.dropoff_address, name: t.dropoff_address.split(",")[0] })} />)}
+          {!q && <SectionTitle>Popular places</SectionTitle>}
         </View>}
         renderItem={({ item }: { item: Place }) => (
           <ListItem icon="location-outline" title={item.name} subtitle={item.address}

@@ -54,13 +54,13 @@ export function Divider() {
 }
 
 // ---------------------------------------------------------------- Buttons
-type BtnVariant = "primary" | "dark" | "outline" | "ghost" | "danger";
+type BtnVariant = "primary" | "dark" | "outline" | "ghost" | "danger" | "onDark";
 export function Button({ title, onPress, variant = "primary", loading, disabled, icon, style, size = "lg" }: {
   title: string; onPress?: () => unknown; variant?: BtnVariant; loading?: boolean; disabled?: boolean;
   icon?: IconName; style?: StyleProp<ViewStyle>; size?: "lg" | "md" | "sm";
 }) {
-  const bg = { primary: colors.primary, dark: colors.dark, outline: colors.white, ghost: "transparent", danger: colors.danger }[variant];
-  const fg = { primary: colors.dark, dark: colors.white, outline: colors.dark, ghost: colors.dark, danger: colors.white }[variant];
+  const bg = { primary: colors.primary, dark: colors.dark, outline: colors.white, ghost: "transparent", danger: colors.danger, onDark: "transparent" }[variant];
+  const fg = { primary: colors.dark, dark: colors.white, outline: colors.dark, ghost: colors.dark, danger: colors.white, onDark: colors.white }[variant];
   const h = { lg: 54, md: 44, sm: 36 }[size];
   return (
     <Pressable
@@ -70,7 +70,7 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
       style={({ pressed }) => [{
         height: h, borderRadius: size === "sm" ? 10 : 16, backgroundColor: bg, alignItems: "center", justifyContent: "center",
         flexDirection: "row", gap: 8, paddingHorizontal: 18, opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
-        borderWidth: variant === "outline" ? 1 : 0, borderColor: colors.line, transform: [{ scale: pressed ? 0.985 : 1 }],
+        borderWidth: variant === "outline" || variant === "onDark" ? 1 : 0, borderColor: variant === "onDark" ? "rgba(255,255,255,0.3)" : colors.line, transform: [{ scale: pressed ? 0.985 : 1 }],
       }, style]}>
       {loading ? <ActivityIndicator color={fg} /> : <>
         {icon && <Ionicons name={icon} size={size === "sm" ? 16 : 19} color={fg} />}

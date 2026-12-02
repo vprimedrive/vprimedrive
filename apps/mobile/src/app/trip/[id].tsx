@@ -12,6 +12,7 @@ import { FareSummary } from "@/components/fare-summary";
 import { Avatar, Banner, Button, Card, ErrorState, IconButton, KeyValue, LoadingState, Row, Stars, StatusChip, Text } from "@/components/ui";
 import { useDriverTracking } from "@/hooks/use-driver-tracking";
 import { useTrip, type TripView } from "@/hooks/use-trip";
+import { DEV_TOOLS } from "@/lib/config";
 import { rpc, supabase } from "@/lib/supabase";
 import { simulator } from "@/lib/simulator";
 import { useAppContext } from "@/providers/session";
@@ -147,11 +148,11 @@ function DriverPanel({ v, distToPickup, trackingError, tracking }: { v: TripView
     return <>
       <FareMeter trip={t} rate={rate} graceSeconds={v.snapshot?.stationary_grace_seconds} />
       {trackingError && <Banner tone="warning" title="GPS upload issue">{trackingError}. Fixes are kept and retried automatically.</Banner>}
-      {!tracking.background && <Banner tone="info" icon="phone-portrait-outline">Keep WAKA open during the trip. For background tracking, install the WAKA build (not Expo Go) and allow location “All the time”.</Banner>}
       <Card><Row><Ionicons name="flag" size={18} color={colors.dark} /><Text style={{ flex: 1, color: colors.dark, fontWeight: "600" }}>{t.dropoff_address}</Text></Row></Card>
       <Button title="Navigate to destination" icon="navigate" variant="dark" onPress={() => navigate(t.dropoff_lat, t.dropoff_lng)} />
       <Button title="End trip" icon="stop-circle" variant="danger" onPress={() => setConfirmEnd(true)} />
       <Text variant="caption">The fare is calculated by WAKA from verified GPS movement and cannot be edited.</Text>
+      {!tracking.background && <Text variant="caption"><Ionicons name="phone-portrait-outline" size={12} /> Keep WAKA open during the trip. Background tracking needs the installed WAKA app with location set to “All the time”.</Text>}
       <Modal visible={confirmEnd} transparent animationType="fade" onRequestClose={() => setConfirmEnd(false)}>
         <View style={{ flex: 1, backgroundColor: "rgba(17,22,20,0.5)", justifyContent: "center", padding: 24 }}>
           <Card style={{ gap: 14 }}>
@@ -170,6 +171,8 @@ function DriverPanel({ v, distToPickup, trackingError, tracking }: { v: TripView
       <Text variant="title" style={{ fontSize: 22 }}>Trip ended</Text>
       <FareSummary v={v} driverView />
       <Banner tone="info" icon="hourglass-outline">Waiting for the passenger to pay. Your earnings are credited as soon as payment is verified.</Banner>
+      {DEV_TOOLS && <Button title="Passenger pays (demo)" icon="flask-outline" variant="outline" loading={busy}
+        onPress={async () => { setBusy(true); try { await rpc("dev_passenger_pay", { p_trip_id: t.id }); await qc.invalidateQueries(); } catch (e) { Alert.alert("Simulation", (e as Error).message); } finally { setBusy(false); } }} />}
       <Button title="Back to dashboard" onPress={() => router.replace("/(driver)")} />
     </>;
   }

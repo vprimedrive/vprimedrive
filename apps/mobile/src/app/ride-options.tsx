@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppMap } from "@/components/app-map";
-import { Avatar, Banner, Button, Card, EmptyState, KeyValue, Row, Stars, Text } from "@/components/ui";
+import { Avatar, Banner, Button, Card, Chip, EmptyState, KeyValue, Row, Stars, Text } from "@/components/ui";
 import { useBooking } from "@/hooks/use-booking";
 import { DEV_TOOLS } from "@/lib/config";
 import { getRoute } from "@/lib/maps";
@@ -64,6 +64,8 @@ export default function RideOptions() {
             {formatNaira(estimate.data.rate_per_minute_kobo)}/active minute{estimate.data.base_fare_kobo ? ` + ${formatNaira(estimate.data.base_fare_kobo)} base` : ""}{estimate.data.booking_fee_kobo ? ` + ${formatNaira(estimate.data.booking_fee_kobo)} booking` : ""}. Final fare is metered by GPS — you only pay for time moving. No negotiation.
           </Text>}
         </Card>
+        {estimate.data && route.data && <FareExplainer rate={Number(estimate.data.rate_per_minute_kobo)} minutes={route.data.durationS / 60}
+          extras={Number(estimate.data.base_fare_kobo ?? 0) + Number(estimate.data.booking_fee_kobo ?? 0)} minimum={Number(estimate.data.minimum_fare_kobo ?? 0)} />}
         <Text variant="heading">Nearby drivers</Text>
         {drivers.isLoading ? <Text variant="caption">Finding drivers…</Text> : !drivers.data?.length ? (
           <Banner tone="warning" title="No drivers nearby">{DEV_TOOLS ? "Open Developer tools and tap “Place demo drivers near me”, or try again shortly." : "All drivers are busy. You can still request — we'll keep searching for a few minutes."}</Banner>
@@ -113,5 +115,37 @@ export default function RideOptions() {
         </View>
       </Modal>
     </View>
+  );
+}
+
+/** Interactive explainer: how traffic changes the metered fare. */
+function FareExplainer({ rate, minutes, extras, minimum }: { rate: number; minutes: number; extras: number; minimum: number }) {
+  const [open, setOpen] = useState(false);
+  const [scenario, setScenario] = useState<"clear" | "normal" | "heavy">("normal");
+  const factor = { clear: 0.8, normal: 1, heavy: 1.6 }[scenario];
+  const mins = Math.max(1, minutes * factor);
+  const fare = Math.max(minimum, extras + Math.round(mins * rate));
+  return (
+    <Card>
+      <Pressable onPress={() => setOpen(!open)}>
+        <Row>
+          <Ionicons name="help-circle" size={22} color={colors.primaryDeep} />
+          <Text variant="label" style={{ flex: 1 }}>How is my fare worked out?</Text>
+          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
+        </Row>
+      </Pressable>
+      {open && <>
+        <Text>You pay <Text style={{ fontWeight: "800", color: colors.dark }}>{formatNaira(rate)} for every minute the car is moving</Text>, worked out per second. Stops of up to 90 seconds (like traffic lights) are included; longer waits aren't charged.</Text>
+        <Text variant="caption" style={{ fontWeight: "700" }}>TAP TO COMPARE</Text>
+        <Row gap={8}>
+          {([["clear", "Clear roads"], ["normal", "Normal"], ["heavy", "Heavy traffic"]] as const).map(([k, l]) => <Chip key={k} label={l} selected={scenario === k} onPress={() => setScenario(k)} />)}
+        </Row>
+        <Row style={{ justifyContent: "space-between", backgroundColor: colors.mint, borderRadius: 14, padding: 12 }}>
+          <Text>≈ {Math.round(mins)} min of driving</Text>
+          <Text style={{ fontWeight: "800", fontSize: 20, color: colors.dark }}>{formatNaira(fare)}</Text>
+        </Row>
+        <Text variant="caption">The driver can't change the price. It's calculated by WAKA from verified GPS data, and you'll see a full breakdown at the end.</Text>
+      </>}
+    </Card>
   );
 }

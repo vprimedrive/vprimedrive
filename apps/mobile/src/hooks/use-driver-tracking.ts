@@ -36,7 +36,9 @@ export function useDriverTracking({ online, tripId, tripStatus }: { online: bool
       }
       if (demo) {
         // Demo location: keep the driver discoverable; trip fixes come from the simulator.
-        heartbeat = setInterval(() => { if (!inTrip) rpc("update_driver_location", { p_lat: DEMO_LOCATION.lat + 0.004, p_lng: DEMO_LOCATION.lng + 0.003 }).catch(() => {}); }, 15000);
+        const beat = () => { if (!inTrip) rpc("update_driver_location", { p_lat: DEMO_LOCATION.lat + 0.004, p_lng: DEMO_LOCATION.lng + 0.003 }).catch(() => {}); };
+        beat(); // publish right away so the driver is matchable immediately
+        heartbeat = setInterval(beat, 15000);
         return;
       }
       const bg = await syncBackgroundTracking(inTrip ? { mode: "trip", tripId: tripId! } : { mode: "online" });
@@ -62,10 +64,12 @@ export function useDriverTracking({ online, tripId, tripStatus }: { online: bool
           catch (e) { buffer.current.unshift(...batch); setError((e as Error).message); } // retried when back online
         }, 3000);
       } else {
-        heartbeat = setInterval(async () => {
+        const beat = async () => {
           const pos = await Location.getLastKnownPositionAsync();
           if (pos) rpc("update_driver_location", { p_lat: pos.coords.latitude, p_lng: pos.coords.longitude, p_heading: pos.coords.heading, p_speed: pos.coords.speed, p_accuracy: pos.coords.accuracy }).catch(() => {});
-        }, 8000);
+        };
+        beat();
+        heartbeat = setInterval(beat, 8000);
       }
     })();
     return () => { cancelled = true; sub?.remove(); if (heartbeat) clearInterval(heartbeat); if (flusher) clearInterval(flusher); };

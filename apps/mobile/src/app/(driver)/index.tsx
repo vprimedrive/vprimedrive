@@ -3,11 +3,12 @@ import { colors, formatDistance, formatNaira } from "@waka/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppMap } from "@/components/app-map";
 import { ModeSwitcher } from "@/components/mode-switcher";
+import { Tour } from "@/components/tour";
 import { Banner, Button, Card, IconButton, Row, StatusChip, Text } from "@/components/ui";
 import { useDriverTracking } from "@/hooks/use-driver-tracking";
 import { DEV_TOOLS } from "@/lib/config";
@@ -89,8 +90,29 @@ export default function DriverHome() {
           <Card style={{ flex: 1 }} onPress={() => router.push("/withdraw")}><Text variant="caption">Balance</Text><Text variant="heading">{formatNaira(Number(wallet.data?.available_kobo ?? 0))}</Text><Text variant="caption" style={{ color: colors.primaryDeep, fontWeight: "700" }}>Withdraw</Text></Card>
         </Row>
         <Row style={{ justifyContent: "space-between" }}><StatusChip status={online ? "online" : "offline"} /><Text variant="caption">{ctx?.vehicle ? `${ctx.vehicle.make} ${ctx.vehicle.model} · ${ctx.vehicle.plate_number}` : ""}</Text></Row>
-        {online && !offer && !ctx?.active_trip_id && <Text variant="caption" style={{ textAlign: "center" }}>Waiting for ride requests… Stay in a busy area to get matched faster.</Text>}
+        {online && !offer && !ctx?.active_trip_id && <Searching />}
+        {!online && !ctx?.active_trip_id && (
+          <Text variant="caption" style={{ textAlign: "center" }}>You keep 90% of every fare. Fares are set by the WAKA meter: no bargaining with passengers.</Text>
+        )}
+        {DEV_TOOLS && ctx?.simulation_enabled && online && !offer && !ctx?.active_trip_id && (
+          <Button title="Send me a test ride request (demo)" icon="flask-outline" variant="outline" size="md" loading={busy}
+            onPress={async () => {
+              setBusy(true);
+              try {
+                const l = await getCurrentLocation();
+                await rpc("update_driver_location", { p_lat: l.source === "demo" ? l.coords.lat + 0.004 : l.coords.lat, p_lng: l.source === "demo" ? l.coords.lng + 0.003 : l.coords.lng });
+                const r = await rpc("dev_send_test_request"); await qc.invalidateQueries({ queryKey: ["offers"] }); if (r.status !== "searching") Alert.alert("Test request", `Status: ${r.status}`); }
+              catch (e) { Alert.alert("Test request", (e as Error).message); } finally { setBusy(false); }
+            }} />
+        )}
       </View>
+      <Tour id="driver-home" steps={[
+        { icon: "car-sport", at: "middle", title: "Welcome to WAKA Driver", body: "This is your dashboard. Here's how to start earning in three steps." },
+        { icon: "power", at: "middle", arrow: "down", title: "1. Go online", body: "Tap the big button to start receiving ride requests nearby. Tap again to go offline. We stop tracking your location then." },
+        { icon: "notifications", at: "middle", title: "2. Accept a request", body: "A request pops up with the pickup, destination and estimated fare. You have about 30 seconds to accept before it goes to the next driver." },
+        { icon: "speedometer", at: "middle", title: "3. Drive, and the meter does the rest", body: "Tap Arrived, then Start trip. GPS works out the fare. When you end the trip and the passenger pays, 90% lands in your WAKA wallet instantly." },
+        { icon: "cash", at: "middle", arrow: "down", title: "Your money", body: "Today's earnings, this week and your balance are right here. Tap Balance to withdraw to your bank." },
+      ]} />
       {offer && <IncomingRequest offer={offer} onDone={() => { qc.invalidateQueries({ queryKey: ["offers"] }); qc.invalidateQueries({ queryKey: ["context"] }); }} />}
     </View>
   );
@@ -103,6 +125,9 @@ function IncomingRequest({ offer, onDone }: { offer: any; onDone: () => void }) 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
   const total = 30_000;
   const left = Math.max(0, new Date(offer.expires_at).getTime() - now);
+  const enter = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.spring(enter, { toValue: 1, useNativeDriver: true, friction: 8, tension: 60 }).start(); }, [enter]);
+  const urgent = left < 10_000;
   useEffect(() => { if (left === 0) onDone(); }, [left === 0]);
 
   async function respond(accept: boolean) {
@@ -115,28 +140,57 @@ function IncomingRequest({ offer, onDone }: { offer: any; onDone: () => void }) 
   }
   return (
     <View style={s.overlay}>
+      <Animated.View style={{ transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [400, 0] }) }] }}>
       <SafeAreaView edges={["bottom"]} style={s.offer}>
         <Row style={{ justifyContent: "space-between" }}>
-          <Text variant="caption" style={{ color: colors.primary, fontWeight: "800", letterSpacing: 1 }}>NEW RIDE REQUEST</Text>
-          <Text style={{ color: colors.white, fontWeight: "800", fontSize: 18 }}>{Math.ceil(left / 1000)}s</Text>
+          <View style={{ gap: 2 }}>
+            <Text variant="caption" style={{ color: colors.primary, fontWeight: "800", letterSpacing: 1 }}>NEW RIDE REQUEST</Text>
+            <Text style={{ color: colors.white, fontSize: 30, fontWeight: "800" }}>{formatNaira(Number(offer.est_fare_kobo ?? 0))}</Text>
+            <Text variant="caption" style={{ color: "rgba(255,255,255,0.6)" }}>estimated fare · you keep about {formatNaira(Math.round(Number(offer.est_fare_kobo ?? 0) * 0.9))}</Text>
+          </View>
+          <View style={[s.countdown, { borderColor: urgent ? colors.danger : colors.primary }]}>
+            <Text style={{ color: colors.white, fontWeight: "800", fontSize: 22 }}>{Math.ceil(left / 1000)}</Text>
+            <Text variant="caption" style={{ color: "rgba(255,255,255,0.6)", fontSize: 10 }}>sec</Text>
+          </View>
         </Row>
-        <View style={{ height: 4, backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 2 }}><View style={{ height: 4, borderRadius: 2, backgroundColor: colors.primary, width: `${Math.min(100, (left / total) * 100)}%` }} /></View>
+        <View style={{ height: 5, backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 3 }}><View style={{ height: 5, borderRadius: 3, backgroundColor: urgent ? colors.danger : colors.primary, width: `${Math.min(100, (left / total) * 100)}%` }} /></View>
         <Row style={{ alignItems: "flex-start" }}><View style={[s.dot, { backgroundColor: colors.primary }]} /><View style={{ flex: 1 }}><Text style={{ color: colors.white, fontWeight: "700" }}>{offer.pickup_address}</Text><Text variant="caption" style={{ color: "rgba(255,255,255,0.6)" }}>{formatDistance(offer.pickup_distance_m)} away from you</Text></View></Row>
         <Row style={{ alignItems: "flex-start" }}><View style={[s.dot, { backgroundColor: colors.white, borderRadius: 2 }]} /><Text style={{ color: colors.white, flex: 1 }}>{offer.dropoff_address}</Text></Row>
         <Row style={{ justifyContent: "space-between" }}>
           <Stat label="Trip" value={`~${Math.round((offer.est_duration_s ?? 0) / 60)} min`} />
-          <Stat label="Est. fare" value={formatNaira(Number(offer.est_fare_kobo ?? 0))} />
+          <Stat label="Pickup" value={`${(Number(offer.pickup_distance_m ?? 0) / 1000).toFixed(1)} km away`} />
           <Stat label="Passenger" value={`${offer.passenger_name} ★${Number(offer.passenger_rating ?? 5).toFixed(1)}`} />
         </Row>
         <Row>
-          <Button title="Decline" variant="outline" style={{ flex: 1, backgroundColor: "transparent", borderColor: "rgba(255,255,255,0.25)" }} onPress={() => respond(false)} loading={busy === "decline"} />
+          <Button title="Decline" variant="onDark" style={{ flex: 1 }} onPress={() => respond(false)} loading={busy === "decline"} />
           <View style={{ flex: 2 }}><Button title="Accept ride" onPress={() => respond(true)} loading={busy === "accept"} /></View>
         </Row>
         <Text variant="caption" style={{ color: "rgba(255,255,255,0.5)", textAlign: "center" }}>Fare is metered at {formatNaira(Number(offer.rate_per_minute_kobo))}/active minute. No negotiation.</Text>
       </SafeAreaView>
+      </Animated.View>
     </View>
   );
 }
+/** Animated radar while the driver waits for requests. */
+function Searching() {
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1800, easing: Easing.out(Easing.ease), useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  return (
+    <Row style={{ justifyContent: "center", paddingVertical: 4 }}>
+      <View style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}>
+        <Animated.View style={{ position: "absolute", width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primary,
+          opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.4] }) }] }} />
+        <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colors.primary }} />
+      </View>
+      <Text variant="label">Looking for riders near you…</Text>
+    </Row>
+  );
+}
+
 const Stat = ({ label, value }: { label: string; value: string }) => <View><Text variant="caption" style={{ color: "rgba(255,255,255,0.5)" }}>{label}</Text><Text style={{ color: colors.white, fontWeight: "700" }}>{value}</Text></View>;
 
 const s = StyleSheet.create({
@@ -147,4 +201,5 @@ const s = StyleSheet.create({
   overlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(17,22,20,0.45)", justifyContent: "flex-end" },
   offer: { backgroundColor: colors.dark, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 14 },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
+  countdown: { width: 66, height: 66, borderRadius: 33, borderWidth: 4, alignItems: "center", justifyContent: "center" },
 });

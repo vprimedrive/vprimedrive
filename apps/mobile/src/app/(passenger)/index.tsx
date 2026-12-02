@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppMap, type MapPin } from "@/components/app-map";
 import { ModeSwitcher } from "@/components/mode-switcher";
+import { Tour } from "@/components/tour";
 import { Banner, Card, Chip, IconButton, Row, Text } from "@/components/ui";
 import { DEV_TOOLS } from "@/lib/config";
 import { getCurrentLocation, type LocationResult } from "@/lib/location";
@@ -96,6 +97,13 @@ export default function PassengerHome() {
           </Row>
         </Card>
       </View>
+      <Tour id="passenger-home" steps={[
+        { icon: "sparkles", at: "middle", title: "Welcome to WAKA 👋", body: "Booking a ride takes three taps. Here's a quick tour. You can replay it any time from Profile → How WAKA works." },
+        { icon: "car-sport", at: "top", title: "Drivers near you", body: "Cars on the map are verified WAKA drivers who are online right now. The card below tells you how far the nearest one is." },
+        { icon: "search", at: "middle", arrow: "down", title: "1. Tap “Where to?”", body: "Search for a place or pick a saved one like Home or Work. Your pickup is your current location unless you change it." },
+        { icon: "speedometer", at: "middle", title: "2. See the fare before you go", body: "WAKA shows an estimate and the per-minute rate. The final fare comes from the GPS meter, so there's no haggling with drivers." },
+        { icon: "wallet", at: "middle", arrow: "down", title: "3. Pay in one tap", body: "Your WAKA wallet balance is shown here. Fund it once, and every ride is paid instantly when you arrive." },
+      ]} />
     </View>
   );
 }

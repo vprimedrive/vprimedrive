@@ -4,6 +4,7 @@ import { Alert } from "react-native";
 import { ModeSwitcher } from "@/components/mode-switcher";
 import { Avatar, Banner, Card, ListItem, Row, Screen, SectionTitle, Stars, Text } from "@/components/ui";
 import { DEV_TOOLS } from "@/lib/config";
+import { resetTours } from "@/lib/first-run";
 import { supabase } from "@/lib/supabase";
 import { useAppContext } from "@/providers/session";
 import { publicUrl } from "@/lib/upload";
@@ -50,6 +51,7 @@ export function ProfileScreen({ mode }: { mode: "passenger" | "driver" }) {
       )}
       <SectionTitle>Support</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
+        <ListItem icon="play-circle-outline" title="How WAKA works" subtitle="Replay the intro and guided tours" onPress={async () => { await resetTours(); router.push("/intro"); }} />
         <ListItem icon="help-buoy-outline" title="Help & support" onPress={() => router.push("/support")} />
         <ListItem icon="shield-outline" title="Emergency assistance" subtitle="SOS is available on every active trip" onPress={() => router.push("/support")} />
         {DEV_TOOLS && <ListItem icon="construct-outline" title="Developer tools" subtitle="Simulation controls (demo only)" onPress={() => router.push("/dev")} />}

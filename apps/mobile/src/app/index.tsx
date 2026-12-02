@@ -2,10 +2,11 @@ import { colors } from "@waka/core";
 import { Image } from "expo-image";
 import { Redirect } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Banner, Button, Screen, Text } from "@/components/ui";
 import { isConfigured } from "@/lib/config";
+import { hasSeen } from "@/lib/first-run";
 import { useAppContext, useSession } from "@/providers/session";
 import { supabase } from "@/lib/supabase";
 
@@ -13,7 +14,9 @@ import { supabase } from "@/lib/supabase";
 export default function Entry() {
   const { session, ready } = useSession();
   const ctx = useAppContext();
-  const loading = !ready || (session && ctx.isLoading);
+  const [introSeen, setIntroSeen] = useState<boolean | null>(null);
+  useEffect(() => { hasSeen("intro").then(setIntroSeen); }, []);
+  const loading = !ready || introSeen === null || (session && ctx.isLoading);
   useEffect(() => { if (!loading) SplashScreen.hideAsync().catch(() => {}); }, [loading]);
 
   if (!isConfigured) {
@@ -25,7 +28,7 @@ export default function Entry() {
     );
   }
   if (loading) return <Splash />;
-  if (!session) return <Redirect href="/welcome" />;
+  if (!session) return <Redirect href={introSeen ? "/welcome" : "/intro"} />;
   if (ctx.error) {
     return (
       <Screen>
