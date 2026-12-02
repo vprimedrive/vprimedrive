@@ -10,7 +10,9 @@ import { DevTripControls } from "@/components/dev-panel";
 import { FareMeter } from "@/components/fare-meter";
 import { FareSummary } from "@/components/fare-summary";
 import { Avatar, Banner, Button, Card, ErrorState, IconButton, KeyValue, LoadingState, Row, Stars, StatusChip, Text } from "@/components/ui";
+import { ChildBadge } from "@/components/family";
 import { useDriverTracking } from "@/hooks/use-driver-tracking";
+import { firstName, shareRideMessage, useRiderCode } from "@/hooks/use-family";
 import { useTrip, type TripView } from "@/hooks/use-trip";
 import { DEV_TOOLS } from "@/lib/config";
 import { rpc, supabase } from "@/lib/supabase";
@@ -48,7 +50,7 @@ export default function TripScreen() {
         <AppMap pins={pins} route={routeShown} fitKey={`${t.status}-${pins.length}`} />
         <SafeAreaView edges={["top"]} style={s.top} pointerEvents="box-none">
           <Row style={{ justifyContent: "space-between" }}>
-            {["completed", "cancelled", "awaiting_payment"].includes(t.status) ? <IconButton icon="close" label="Close" onPress={() => router.replace("/")} /> : <View />}
+            {["completed", "cancelled", "awaiting_payment"].includes(t.status) || (!isDriver && t.booked_for_other) ? <IconButton icon={t.booked_for_other && !isDriver ? "chevron-back" : "close"} label="Close" onPress={() => router.replace(isDriver ? "/" : "/(passenger)")} /> : <View />}
             <View style={s.statusPill}><StatusChip status={display === "driver_assigned" ? "accepted" : display} label={RIDE_STATUS_LABEL[display]} /></View>
             {["accepted", "arrived", "in_progress"].includes(t.status) ? <SosButton trip={t} /> : <View style={{ width: 44 }} />}
           </Row>
@@ -68,6 +70,11 @@ function PassengerPanel({ v, distToPickup }: { v: TripView; distToPickup: number
   const qc = useQueryClient();
   const rate = Number(v.snapshot?.rate_per_minute_kobo ?? 30000);
   const etaMin = distToPickup != null ? Math.max(1, Math.round((distToPickup * 1.3) / 6.94 / 60)) : null;
+  const forOther = Boolean(t.booked_for_other);
+  const who = forOther ? firstName(t.rider_name) : "";
+  const code = useRiderCode(t.ride_request_id, forOther && ["accepted", "arrived"].includes(t.status));
+  const car = v.vehicle ? `${v.vehicle.color} ${v.vehicle.make} ${v.vehicle.model}, ${v.vehicle.plate_number}` : null;
+  const shareWithRider = () => Share.share({ message: shareRideMessage({ riderName: t.rider_name, code: code.data, pickup: t.pickup_address, dropoff: t.dropoff_address, driver: v.driver?.full_name, car }) });
   async function cancel() {
     const fee = t.status === "arrived" ? Number(v.snapshot?.cancellation_fee_kobo ?? 0) : 0;
     Alert.alert("Cancel ride?", fee ? `Your driver has arrived. A cancellation fee of ${formatNaira(fee)} applies.` : "No fee applies at this stage.", [
@@ -80,9 +87,17 @@ function PassengerPanel({ v, distToPickup }: { v: TripView; distToPickup: number
 
   if (t.status === "accepted" || t.status === "arrived") {
     return <>
-      <Text variant="title" style={{ fontSize: 22 }}>{t.status === "arrived" ? "Your driver is here" : etaMin != null && distToPickup! < 1000 ? "Your driver is approaching" : `Driver arriving in ~${etaMin ?? "–"} min`}</Text>
+      {forOther && <RiderStrip t={t} />}
+      <Text variant="title" style={{ fontSize: 22 }}>{t.status === "arrived" ? (forOther ? `The driver is with ${who}` : "Your driver is here") : etaMin != null && distToPickup! < 1000 ? (forOther ? `Driver is approaching ${who}` : "Your driver is approaching") : `Driver arriving${forOther ? ` for ${who}` : ""} in ~${etaMin ?? "–"} min`}</Text>
       {t.status === "accepted" && distToPickup != null && <Text>{formatDistance(distToPickup)} away from {t.pickup_address.split(",")[0]}</Text>}
-      {t.status === "arrived" && <Banner tone="success" icon="car-sport">Meet your driver at the pickup point. Check the plate before you get in.</Banner>}
+      {forOther && code.data && <Card tone="mint">
+        <Row style={{ justifyContent: "space-between" }}>
+          <View><Text variant="caption" style={{ fontWeight: "700" }}>{who.toUpperCase()}'S WAKA CODE</Text><Text variant="mono" style={{ fontSize: 32, fontWeight: "800", letterSpacing: 6, color: colors.dark }}>{code.data}</Text></View>
+          <Button title={`Send to ${who}`} icon="share-social-outline" size="md" variant="dark" onPress={shareWithRider} />
+        </Row>
+        <Text variant="caption">{who} tells the driver this code when they get in. The driver can't start the trip without it — so {who} only rides with the right car.</Text>
+      </Card>}
+      {t.status === "arrived" && <Banner tone="success" icon="car-sport">{forOther ? `Let ${who} know the driver is at the pickup point: ${car ?? "check the plate"}.` : "Meet your driver at the pickup point. Check the plate before you get in."}</Banner>}
       <CounterpartCard v={v} who="driver" />
       <Row><Button title="Call" icon="call" variant="outline" style={{ flex: 1 }} onPress={() => v.driver?.phone && Linking.openURL(`tel:${v.driver.phone}`)} disabled={!v.driver?.phone} />
         <Button title="Cancel" icon="close" variant="outline" style={{ flex: 1 }} onPress={cancel} /></Row>
@@ -94,12 +109,14 @@ function PassengerPanel({ v, distToPickup }: { v: TripView; distToPickup: number
       <FareMeter trip={t} rate={rate} graceSeconds={v.snapshot?.stationary_grace_seconds} />
       <Card><Row><Ionicons name="flag" size={18} color={colors.dark} /><Text style={{ flex: 1, color: colors.dark, fontWeight: "600" }} numberOfLines={2}>{t.dropoff_address}</Text></Row></Card>
       <CounterpartCard v={v} who="driver" />
-      <Button title="Share trip status" icon="share-social-outline" variant="outline" onPress={() => Share.share({ message: `I'm on a WAKA trip to ${t.dropoff_address} with ${v.driver?.full_name} (${v.vehicle?.color} ${v.vehicle?.make} ${v.vehicle?.model}, ${v.vehicle?.plate_number}).` })} />
+      {forOther && <RiderStrip t={t} />}
+      {forOther && <Banner tone="success" icon="navigate">{who} is on the way. You're following the ride live{t.rider_code_verified_at ? " — the pickup code was confirmed" : ""}.</Banner>}
+      <Button title="Share trip status" icon="share-social-outline" variant="outline" onPress={() => Share.share({ message: forOther ? `${t.rider_name} is on a WAKA trip to ${t.dropoff_address} with ${v.driver?.full_name} (${car}).` : `I'm on a WAKA trip to ${t.dropoff_address} with ${v.driver?.full_name} (${v.vehicle?.color} ${v.vehicle?.make} ${v.vehicle?.model}, ${v.vehicle?.plate_number}).` })} />
     </>;
   }
   if (t.status === "awaiting_payment") {
     return <>
-      <Text variant="title" style={{ fontSize: 22 }}>You've arrived 🎉</Text>
+      <Text variant="title" style={{ fontSize: 22 }}>{forOther ? `${who} has arrived 🎉` : "You've arrived 🎉"}</Text>
       <FareSummary v={v} />
       <Button title={`Pay ${formatNaira(Number(t.total_fare_kobo))}`} icon="card" onPress={() => router.push(`/pay/${t.id}`)} />
       {v.payment?.status === "failed" && <Banner tone="danger" title="Last payment failed">{v.payment.failure_reason ?? "Please try again or use another card."}</Banner>}
@@ -115,6 +132,21 @@ function DriverPanel({ v, distToPickup, trackingError, tracking }: { v: TripView
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const forOther = Boolean(t.booked_for_other);
+  const who = forOther ? firstName(t.rider_name) : "your passenger";
+  async function startWithCode() {
+    if (!/^[0-9]{4}$/.test(code)) return setCodeError("Enter the 4 digits.");
+    setBusy(true); setCodeError(null);
+    try {
+      await rpc("driver_start_trip", { p_trip_id: t.id, p_rider_code: code });
+      setCodeOpen(false); setCode("");
+      await qc.invalidateQueries({ queryKey: ["trip", t.id] });
+    } catch (e) { setCodeError((e as Error).message.includes("4-digit") ? "That code doesn't match. Ask the rider to check the code they were sent." : (e as Error).message); }
+    finally { setBusy(false); }
+  }
   const rate = Number(v.snapshot?.rate_per_minute_kobo ?? 30000);
   const navigate = (lat: number, lng: number) => Linking.openURL(Platform.select({ ios: `http://maps.apple.com/?daddr=${lat},${lng}`, default: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving` })!);
   async function act(fn: string) {
@@ -128,7 +160,10 @@ function DriverPanel({ v, distToPickup, trackingError, tracking }: { v: TripView
 
   if (t.status === "accepted" || t.status === "arrived") {
     return <>
-      <Text variant="title" style={{ fontSize: 22 }}>{t.status === "arrived" ? "Waiting for passenger" : "Pick up your passenger"}</Text>
+      <Text variant="title" style={{ fontSize: 22 }}>{t.status === "arrived" ? `Waiting for ${who}` : forOther ? `Pick up ${who}` : "Pick up your passenger"}</Text>
+      {forOther && <Banner tone={t.rider_is_child ? "warning" : "info"} icon={t.rider_is_child ? "happy" : "people"} title={t.rider_is_child ? `You're picking up a child: ${t.rider_name}` : `Booked for ${t.rider_name}`}>
+        {`${v.passenger?.full_name ?? "A WAKA user"} booked and is paying for this ride. Ask ${who} for their 4-digit WAKA code before you start the trip.${t.rider_is_child ? " Only hand over to the person at the pickup — never leave a child unattended at the drop-off." : ""}`}
+      </Banner>}
       <Card><Row style={{ alignItems: "flex-start" }}><Ionicons name="location" size={18} color={colors.primaryDeep} /><View style={{ flex: 1 }}><Text variant="label">{t.pickup_address}</Text>{distToPickup != null && <Text variant="caption">{formatDistance(distToPickup)} away</Text>}</View></Row></Card>
       <CounterpartCard v={v} who="passenger" />
       {t.status === "accepted" ? <>
@@ -136,17 +171,34 @@ function DriverPanel({ v, distToPickup, trackingError, tracking }: { v: TripView
         <Button title="I've arrived" icon="checkmark" onPress={() => act("driver_mark_arrived")} loading={busy} />
       </> : <>
         <Banner tone="info">Free waiting: {Math.round(Number(v.snapshot?.free_waiting_seconds ?? 300) / 60)} min. Start the trip once your passenger is on board — the fare meter begins then.</Banner>
-        <Button title="Start trip" icon="play" onPress={() => Alert.alert("Start trip?", "Confirm the passenger is in the vehicle. The GPS fare meter will start.", [{ text: "Not yet", style: "cancel" }, { text: "Start", onPress: () => act("driver_start_trip") }])} loading={busy} />
+        {forOther ? <Button title={`Enter ${who}'s code & start`} icon="keypad" onPress={() => { setCodeError(null); setCodeOpen(true); }} loading={busy} />
+        : <Button title="Start trip" icon="play" onPress={() => Alert.alert("Start trip?", "Confirm the passenger is in the vehicle. The GPS fare meter will start.", [{ text: "Not yet", style: "cancel" }, { text: "Start", onPress: () => act("driver_start_trip") }])} loading={busy} />}
       </>}
       <Row>
-        <Button title="Call" icon="call" variant="outline" style={{ flex: 1 }} onPress={() => v.passenger?.phone && Linking.openURL(`tel:${v.passenger.phone}`)} disabled={!v.passenger?.phone} />
+        {forOther && t.rider_phone ? <Button title={`Call ${who}`} icon="call" variant="outline" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${t.rider_phone}`)} />
+          : <Button title={forOther ? "Call booker" : "Call"} icon="call" variant="outline" style={{ flex: 1 }} onPress={() => v.passenger?.phone && Linking.openURL(`tel:${v.passenger.phone}`)} disabled={!v.passenger?.phone} />}
         <Button title="Cancel" variant="outline" style={{ flex: 1 }} onPress={() => Alert.alert("Cancel this ride?", "Frequent cancellations affect your account standing.", [{ text: "Keep", style: "cancel" }, { text: "Cancel ride", style: "destructive", onPress: () => rpc("cancel_trip", { p_trip_id: t.id, p_reason: "Driver cancelled" }).then(() => qc.invalidateQueries()).catch((e) => Alert.alert("Error", e.message)) }])} />
       </Row>
+      {forOther && t.rider_phone && v.passenger?.phone && <Button title={`Call ${firstName(v.passenger.full_name)} (booked the ride)`} icon="call-outline" variant="ghost" onPress={() => Linking.openURL(`tel:${v.passenger!.phone}`)} />}
+      <Modal visible={codeOpen} transparent animationType="fade" onRequestClose={() => setCodeOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: "rgba(17,22,20,0.5)", justifyContent: "center", padding: 24 }}>
+          <Card style={{ gap: 14 }}>
+            <Row><Ionicons name="keypad" size={22} color={colors.primaryDeep} /><Text variant="heading" style={{ flex: 1 }}>Enter {who}'s WAKA code</Text></Row>
+            <Text>{who} received a 4-digit code from {v.passenger?.full_name?.split(" ")[0] ?? "the person who booked"}. Ask for it now — this confirms you've picked up the right person.</Text>
+            <TextInput value={code} onChangeText={(x) => { setCode(x.replace(/[^0-9]/g, "").slice(0, 4)); setCodeError(null); }} keyboardType="number-pad" maxLength={4} autoFocus placeholder="• • • •" accessibilityLabel="Rider code"
+              style={{ borderWidth: 2, borderColor: codeError ? colors.danger : colors.primary, borderRadius: 16, height: 64, textAlign: "center", fontSize: 30, fontWeight: "800", letterSpacing: 12, color: colors.dark }} />
+            {codeError && <Text style={{ color: colors.danger }}>{codeError}</Text>}
+            <Button title="Confirm & start trip" icon="play" onPress={startWithCode} loading={busy} disabled={code.length !== 4} />
+            <Button title="Not yet" variant="ghost" onPress={() => setCodeOpen(false)} />
+          </Card>
+        </View>
+      </Modal>
     </>;
   }
   if (t.status === "in_progress") {
     return <>
       <FareMeter trip={t} rate={rate} graceSeconds={v.snapshot?.stationary_grace_seconds} />
+      {forOther && <Banner tone={t.rider_is_child ? "warning" : "info"} icon={t.rider_is_child ? "happy" : "people"}>{`Riding: ${t.rider_name}${t.rider_is_child ? " (child)" : ""}. ${v.passenger?.full_name?.split(" ")[0] ?? "The booker"} is following this trip live and pays the fare.`}</Banner>}
       {trackingError && <Banner tone="warning" title="GPS upload issue">{trackingError}. Fixes are kept and retried automatically.</Banner>}
       <Card><Row><Ionicons name="flag" size={18} color={colors.dark} /><Text style={{ flex: 1, color: colors.dark, fontWeight: "600" }}>{t.dropoff_address}</Text></Row></Card>
       <Button title="Navigate to destination" icon="navigate" variant="dark" onPress={() => navigate(t.dropoff_lat, t.dropoff_lng)} />
@@ -170,7 +222,7 @@ function DriverPanel({ v, distToPickup, trackingError, tracking }: { v: TripView
     return <>
       <Text variant="title" style={{ fontSize: 22 }}>Trip ended</Text>
       <FareSummary v={v} driverView />
-      <Banner tone="info" icon="hourglass-outline">Waiting for the passenger to pay. Your earnings are credited as soon as payment is verified.</Banner>
+      <Banner tone="info" icon="hourglass-outline">Waiting for {forOther ? `${v.passenger?.full_name?.split(" ")[0] ?? "the booker"} (who booked for ${who})` : "the passenger"} to pay. Your earnings are credited as soon as payment is verified.</Banner>
       {DEV_TOOLS && <Button title="Passenger pays (demo)" icon="flask-outline" variant="outline" loading={busy}
         onPress={async () => { setBusy(true); try { await rpc("dev_passenger_pay", { p_trip_id: t.id }); await qc.invalidateQueries(); } catch (e) { Alert.alert("Simulation", (e as Error).message); } finally { setBusy(false); } }} />}
       <Button title="Back to dashboard" onPress={() => router.replace("/(driver)")} />
@@ -193,10 +245,21 @@ function CounterpartCard({ v, who }: { v: TripView; who: "driver" | "passenger" 
             <Text variant="caption">{v.vehicle.color} {v.vehicle.make} {v.vehicle.model}</Text>
             <Text variant="mono" style={{ alignSelf: "flex-start", backgroundColor: colors.mint, color: colors.dark, fontWeight: "700", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>{v.vehicle.plate_number}</Text>
           </>}
-          {who === "passenger" && <Text variant="caption">Passenger</Text>}
+          {who === "passenger" && <Text variant="caption">{v.trip.booked_for_other ? "Booked the ride · pays the fare" : "Passenger"}</Text>}
         </View>
       </Row>
     </Card>
+  );
+}
+
+/** Passenger (booker) view: who this ride is for. */
+function RiderStrip({ t }: { t: Record<string, any> }) {
+  return (
+    <Row gap={10} style={{ backgroundColor: colors.background, borderRadius: 14, padding: 10 }}>
+      <Avatar name={t.rider_name} size={36} />
+      <View style={{ flex: 1 }}><Row gap={6}><Text variant="label">{t.rider_name}</Text>{t.rider_is_child && <ChildBadge />}</Row><Text variant="caption">You booked this ride · you pay the fare</Text></View>
+      {t.rider_phone && <IconButton icon="call" label={`Call ${t.rider_name}`} tone="mint" onPress={() => Linking.openURL(`tel:${t.rider_phone}`)} />}
+    </Row>
   );
 }
 

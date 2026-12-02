@@ -36,6 +36,10 @@ export default function RootLayout() {
               <Stack.Screen name="vehicle" options={{ title: "Vehicle" }} />
               <Stack.Screen name="withdraw" options={{ title: "Withdraw earnings" }} />
               <Stack.Screen name="saved-places" options={{ title: "Saved places" }} />
+              <Stack.Screen name="family" options={{ title: "Family & friends" }} />
+              <Stack.Screen name="my-drivers" options={{ title: "My drivers" }} />
+              <Stack.Screen name="messages" options={{ title: "Messages" }} />
+              <Stack.Screen name="chat/[id]" options={{ title: "Chat" }} />
               <Stack.Screen name="payment-methods" options={{ title: "Payment methods" }} />
               <Stack.Screen name="ratings" options={{ title: "Ratings & reviews" }} />
               <Stack.Screen name="support" options={{ title: "Help & support" }} />

@@ -72,6 +72,8 @@ export default async function TripDetail({ params }: { params: Promise<{ id: str
           <CardHeader title="Trip details" />
           <div className="p-5"><KV items={[
             ["Passenger", <Link key="p" className="text-brand-700" href={`/passengers/${t.passenger_id}`}>{t.passenger_name}</Link>],
+            ...(t.booked_for_other ? [["Rider (booked for)", `${t.rider_name}${t.rider_is_child ? " · child" : ""} · ${t.rider_relationship ?? ""}${t.rider_phone ? ` · ${t.rider_phone}` : ""}`] as [string, string],
+              ["Pickup code", t.rider_code_verified_at ? `verified ${dateTime(t.rider_code_verified_at)}` : "not yet verified"] as [string, string]] : []),
             ["Driver", <Link key="d" className="text-brand-700" href={`/drivers/${t.driver_id}`}>{t.driver_name}</Link>],
             ["Vehicle", `${t.vehicle_make ?? ""} ${t.vehicle_model ?? ""} · ${t.plate_number ?? ""}`],
             ["Pickup", t.pickup_address], ["Destination", t.dropoff_address],

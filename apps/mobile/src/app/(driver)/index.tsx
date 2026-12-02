@@ -10,6 +10,7 @@ import { AppMap } from "@/components/app-map";
 import { ModeSwitcher } from "@/components/mode-switcher";
 import { Tour } from "@/components/tour";
 import { Banner, Button, Card, IconButton, Row, StatusChip, Text } from "@/components/ui";
+import { useUnreadMessages } from "@/hooks/use-chat";
 import { useDriverTracking } from "@/hooks/use-driver-tracking";
 import { DEV_TOOLS } from "@/lib/config";
 import { getCurrentLocation } from "@/lib/location";
@@ -28,6 +29,7 @@ export default function DriverHome() {
   useEffect(() => { getCurrentLocation().then((l) => setHere(l.coords)); }, []);
 
   const wallet = useQuery({ queryKey: ["wallet"], queryFn: () => rpc("driver_wallet"), refetchInterval: 30_000 });
+  const unreadMessages = useUnreadMessages();
   const offers = useQuery({ queryKey: ["offers"], enabled: online && !ctx?.active_trip_id, queryFn: () => rpc<any[]>("get_my_offers"), refetchInterval: 2500 });
 
   // Realtime: new offers arrive instantly; polling above is the fallback.
@@ -64,6 +66,7 @@ export default function DriverHome() {
             <ModeSwitcher compact />
             <Row gap={10}>
               {DEV_TOOLS && <IconButton icon="construct-outline" label="Developer tools" onPress={() => router.push("/dev")} />}
+              <IconButton icon="chatbubbles-outline" label="Messages" badge={unreadMessages.data ?? 0} onPress={() => router.push("/messages")} />
               <IconButton icon="notifications-outline" label="Notifications" badge={ctx?.unread_notifications} onPress={() => router.push("/notifications")} />
             </Row>
           </Row>
@@ -123,7 +126,7 @@ function IncomingRequest({ offer, onDone }: { offer: any; onDone: () => void }) 
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
-  const total = 30_000;
+  const total = offer.is_direct ? 120_000 : 30_000;
   const left = Math.max(0, new Date(offer.expires_at).getTime() - now);
   const enter = useRef(new Animated.Value(0)).current;
   useEffect(() => { Animated.spring(enter, { toValue: 1, useNativeDriver: true, friction: 8, tension: 60 }).start(); }, [enter]);
@@ -154,12 +157,20 @@ function IncomingRequest({ offer, onDone }: { offer: any; onDone: () => void }) 
           </View>
         </Row>
         <View style={{ height: 5, backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 3 }}><View style={{ height: 5, borderRadius: 3, backgroundColor: urgent ? colors.danger : colors.primary, width: `${Math.min(100, (left / total) * 100)}%` }} /></View>
+        {offer.is_direct && <Row gap={8} style={{ backgroundColor: "rgba(6,207,156,0.14)", borderRadius: 12, padding: 10 }}>
+          <Ionicons name="heart" size={18} color={colors.primary} />
+          <Text style={{ color: colors.white, flex: 1, fontWeight: "600" }}>{offer.passenger_name} asked for you directly{offer.rides_together ? ` · ${offer.rides_together} ride${offer.rides_together === 1 ? "" : "s"} together` : ""}. You have 2 minutes to answer.</Text>
+        </Row>}
+        {offer.rider_name && <Row gap={8} style={{ backgroundColor: "rgba(6,207,156,0.14)", borderRadius: 12, padding: 10 }}>
+          <Ionicons name={offer.rider_is_child ? "happy" : "people"} size={18} color={colors.primary} />
+          <Text style={{ color: colors.white, flex: 1, fontWeight: "600" }}>{offer.rider_is_child ? `Picking up a child: ${offer.rider_name}` : `Ride for ${offer.rider_name}`} · booked by {offer.passenger_name}. You'll need their 4-digit code to start.</Text>
+        </Row>}
         <Row style={{ alignItems: "flex-start" }}><View style={[s.dot, { backgroundColor: colors.primary }]} /><View style={{ flex: 1 }}><Text style={{ color: colors.white, fontWeight: "700" }}>{offer.pickup_address}</Text><Text variant="caption" style={{ color: "rgba(255,255,255,0.6)" }}>{formatDistance(offer.pickup_distance_m)} away from you</Text></View></Row>
         <Row style={{ alignItems: "flex-start" }}><View style={[s.dot, { backgroundColor: colors.white, borderRadius: 2 }]} /><Text style={{ color: colors.white, flex: 1 }}>{offer.dropoff_address}</Text></Row>
         <Row style={{ justifyContent: "space-between" }}>
           <Stat label="Trip" value={`~${Math.round((offer.est_duration_s ?? 0) / 60)} min`} />
           <Stat label="Pickup" value={`${(Number(offer.pickup_distance_m ?? 0) / 1000).toFixed(1)} km away`} />
-          <Stat label="Passenger" value={`${offer.passenger_name} ★${Number(offer.passenger_rating ?? 5).toFixed(1)}`} />
+          <Stat label={offer.rider_name ? "Booked by" : "Passenger"} value={`${offer.passenger_name} ★${Number(offer.passenger_rating ?? 5).toFixed(1)}`} />
         </Row>
         <Row>
           <Button title="Decline" variant="onDark" style={{ flex: 1 }} onPress={() => respond(false)} loading={busy === "decline"} />

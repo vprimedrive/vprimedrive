@@ -17,6 +17,7 @@ export interface AppContext {
   simulation_enabled: boolean;
   payments_mode: "simulated" | "paystack";
   unread_notifications: number;
+  family_contacts?: number;
 }
 
 const SessionCtx = createContext<{ session: Session | null; ready: boolean }>({ session: null, ready: false });

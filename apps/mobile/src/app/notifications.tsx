@@ -15,10 +15,10 @@ export default function Notifications() {
   return (
     <Screen>
       {q.data.map((n: any) => (
-        <Pressable key={n.id} onPress={() => n.data?.trip_id && router.push(`/trip/${n.data.trip_id}`)}>
+        <Pressable key={n.id} onPress={() => n.data?.conversation_id ? router.push(`/chat/${n.data.conversation_id}`) : n.data?.trip_id ? router.push(`/trip/${n.data.trip_id}`) : n.type === "direct_unavailable" ? router.push("/my-drivers") : undefined}>
           <Row style={{ alignItems: "flex-start", backgroundColor: n.read_at ? colors.white : colors.mint, borderRadius: 16, padding: 14 }}>
             <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" }}>
-              <Ionicons name={n.type.includes("payment") ? "card" : n.type.includes("driver") || n.type.includes("trip") || n.type.includes("ride") ? "car-sport" : "notifications"} size={18} color={colors.dark} />
+              <Ionicons name={n.type === "message" ? "chatbubbles" : n.type.includes("payment") ? "card" : n.type.includes("driver") || n.type.includes("trip") || n.type.includes("ride") ? "car-sport" : "notifications"} size={18} color={colors.dark} />
             </View>
             <View style={{ flex: 1, gap: 2 }}><Text variant="label">{n.title}</Text><Text>{n.body}</Text><Text variant="caption">{new Date(n.created_at).toLocaleString("en-NG")}</Text></View>
           </Row>

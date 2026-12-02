@@ -16,11 +16,17 @@ import { rpc, supabase } from "@/lib/supabase";
 import { useAppContext } from "@/providers/session";
 import { useBooking } from "@/hooks/use-booking";
 import { useWallet } from "@/hooks/use-wallet";
+import { FamilyRideCard } from "@/components/family";
+import { useUnreadMessages } from "@/hooks/use-chat";
+import { firstName, useFamily, useFamilyRides, type FamilyContact } from "@/hooks/use-family";
 
 export default function PassengerHome() {
   const { data: ctx, refetch } = useAppContext();
   const booking = useBooking();
   const wallet = useWallet();
+  const family = useFamily();
+  const familyRides = useFamilyRides();
+  const unreadMessages = useUnreadMessages();
   const [loc, setLoc] = useState<LocationResult | null>(null);
 
   useEffect(() => {
@@ -31,7 +37,7 @@ export default function PassengerHome() {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useFocusEffect(useCallback(() => { refetch(); }, [refetch]));
+  useFocusEffect(useCallback(() => { refetch(); familyRides.refetch(); booking.setRider(null); booking.setDriver(null); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [refetch]));
 
   const center = booking.pickup ?? loc?.coords;
   const drivers = useQuery({
@@ -56,6 +62,7 @@ export default function PassengerHome() {
           <ModeSwitcher compact />
           <Row gap={10}>
             {DEV_TOOLS && <IconButton icon="construct-outline" label="Developer tools" onPress={() => router.push("/dev")} />}
+            <IconButton icon="chatbubbles-outline" label="Messages" badge={unreadMessages.data ?? 0} onPress={() => router.push("/messages")} />
             <IconButton icon="notifications-outline" label="Notifications" badge={ctx?.unread_notifications} onPress={() => router.push("/notifications")} />
           </Row>
         </Row>
@@ -85,7 +92,18 @@ export default function PassengerHome() {
             <Chip key={p.id} label={p.label} icon={p.label.toLowerCase() === "home" ? "home-outline" : p.label.toLowerCase() === "work" ? "briefcase-outline" : "bookmark-outline"}
               onPress={() => { booking.setDropoff({ lat: p.lat, lng: p.lng, address: p.address, name: p.label }); router.push("/ride-options"); }} />
           ))}
+          <Chip label="My drivers" icon="heart-outline" onPress={() => router.push("/my-drivers")} />
           <Chip label="Add place" icon="add" onPress={() => router.push("/saved-places")} />
+        </ScrollView>
+        {(familyRides.data ?? []).map((r) => <FamilyRideCard key={r.id} ride={r} compact />)}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: "center" }}>
+          <Ionicons name="people" size={16} color={colors.primaryDeep} />
+          <Text variant="caption" style={{ fontWeight: "700" }}>Book for</Text>
+          {(family.data ?? []).map((c: FamilyContact) => (
+            <Chip key={c.id} label={firstName(c.full_name)} icon={c.is_child ? "happy-outline" : "person-outline"}
+              onPress={() => { booking.setRider(c); booking.setDropoff(null); router.push({ pathname: "/book", params: { field: "pickup" } }); }} />
+          ))}
+          <Chip label={family.data?.length ? "Family & friends" : "Family & friends — add up to 3"} icon={family.data?.length ? "settings-outline" : "add"} onPress={() => router.push("/family")} />
         </ScrollView>
         <Card tone="mint" style={{ padding: 12 }}>
           <Row>
@@ -102,6 +120,7 @@ export default function PassengerHome() {
         { icon: "car-sport", at: "top", title: "Drivers near you", body: "Cars on the map are verified WAKA drivers who are online right now. The card below tells you how far the nearest one is." },
         { icon: "search", at: "middle", arrow: "down", title: "1. Tap “Where to?”", body: "Search for a place or pick a saved one like Home or Work. Your pickup is your current location unless you change it." },
         { icon: "speedometer", at: "middle", title: "2. See the fare before you go", body: "WAKA shows an estimate and the per-minute rate. The final fare comes from the GPS meter, so there's no haggling with drivers." },
+        { icon: "people", at: "middle", title: "Book for family & friends", body: "Save up to 3 people — like your kids for the school run — and book a ride for them from anywhere. They get a secret code so they only get into the right car." },
         { icon: "wallet", at: "middle", arrow: "down", title: "3. Pay in one tap", body: "Your WAKA wallet balance is shown here. Fund it once, and every ride is paid instantly when you arrive." },
       ]} />
     </View>

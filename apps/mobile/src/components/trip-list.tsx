@@ -26,7 +26,10 @@ export function TripList({ as }: { as: "passenger" | "driver" }) {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={{ padding: 20, paddingBottom: 8, gap: 12 }}>
-        <Text variant="title">{as === "driver" ? "Trip history" : "Your trips"}</Text>
+        <Row style={{ justifyContent: "space-between" }}>
+          <Text variant="title">{as === "driver" ? "Trip history" : "Your trips"}</Text>
+          <Chip label={as === "driver" ? "Messages" : "My drivers"} icon={as === "driver" ? "chatbubbles-outline" : "heart-outline"} onPress={() => router.push(as === "driver" ? "/messages" : "/my-drivers")} />
+        </Row>
         <Row gap={8}>{(["all", "completed", "cancelled"] as const).map((f) => <Chip key={f} label={f[0].toUpperCase() + f.slice(1)} selected={filter === f} onPress={() => setFilter(f)} />)}</Row>
       </View>
       {q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (

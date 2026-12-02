@@ -7,13 +7,16 @@ import { Alert, Modal, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppMap } from "@/components/app-map";
 import { Avatar, Banner, Button, Card, Chip, EmptyState, KeyValue, Row, Stars, Text } from "@/components/ui";
+import { RiderPicker } from "@/components/family";
 import { useBooking } from "@/hooks/use-booking";
+import { firstName, useFamily } from "@/hooks/use-family";
 import { DEV_TOOLS } from "@/lib/config";
 import { getRoute } from "@/lib/maps";
 import { rpc } from "@/lib/supabase";
 
 export default function RideOptions() {
-  const { pickup, dropoff } = useBooking();
+  const { pickup, dropoff, rider, setRider, driver: direct, setDriver } = useBooking();
+  const family = useFamily();
   const [selected, setSelected] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,7 +35,13 @@ export default function RideOptions() {
   async function request() {
     setBusy(true);
     try {
-      const r = await rpc("request_ride", {
+      const r = direct ? await rpc("request_ride_direct", {
+        p_driver_id: direct.id, p_rider_contact_id: rider?.id ?? null,
+        p_pickup_lat: pickup!.lat, p_pickup_lng: pickup!.lng, p_pickup_address: pickup!.address,
+        p_dropoff_lat: dropoff!.lat, p_dropoff_lng: dropoff!.lng, p_dropoff_address: dropoff!.address,
+        p_est_duration_s: route.data?.durationS ?? null, p_est_distance_m: route.data?.distanceM ?? null, p_route_polyline: route.data?.polyline ?? null,
+      }) : await rpc(rider ? "request_ride_for_contact" : "request_ride", {
+        ...(rider ? { p_rider_contact_id: rider.id } : {}),
         p_pickup_lat: pickup!.lat, p_pickup_lng: pickup!.lng, p_pickup_address: pickup!.address,
         p_dropoff_lat: dropoff!.lat, p_dropoff_lng: dropoff!.lng, p_dropoff_address: dropoff!.address,
         p_est_duration_s: route.data?.durationS ?? null, p_est_distance_m: route.data?.distanceM ?? null,
@@ -50,7 +59,10 @@ export default function RideOptions() {
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 130 }}>
         <Card>
-          <Row style={{ alignItems: "flex-start" }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary, marginTop: 5 }} /><Text style={{ flex: 1 }} numberOfLines={2}>{pickup.address}</Text></Row>
+          <RiderPicker contacts={family.data ?? []} rider={rider} onChange={setRider} />
+        </Card>
+        <Card onPress={() => router.push({ pathname: "/book", params: { field: "pickup" } })}>
+          <Row style={{ alignItems: "flex-start" }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary, marginTop: 5 }} /><Text style={{ flex: 1 }} numberOfLines={2}>{pickup.address}</Text><Text variant="caption" style={{ color: colors.primaryDeep, fontWeight: "700" }}>Change</Text></Row>
           <Row style={{ alignItems: "flex-start" }}><View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: colors.dark, marginTop: 5 }} /><Text style={{ flex: 1, color: colors.dark, fontWeight: "600" }} numberOfLines={2}>{dropoff.address}</Text></Row>
         </Card>
         {route.data?.simulated && <Banner tone="warning" icon="flask-outline">Demo route: straight-line estimate (Google Maps not configured).</Banner>}
@@ -66,6 +78,19 @@ export default function RideOptions() {
         </Card>
         {estimate.data && route.data && <FareExplainer rate={Number(estimate.data.rate_per_minute_kobo)} minutes={route.data.durationS / 60}
           extras={Number(estimate.data.base_fare_kobo ?? 0) + Number(estimate.data.booking_fee_kobo ?? 0)} minimum={Number(estimate.data.minimum_fare_kobo ?? 0)} />}
+        {direct ? <Card style={{ borderColor: colors.primary, borderWidth: 2 }}>
+          <Row>
+            <Avatar name={direct.full_name} size={48} />
+            <View style={{ flex: 1 }}>
+              <Text variant="caption" style={{ fontWeight: "800", color: colors.primaryDeep }}>DIRECT REQUEST</Text>
+              <Text variant="label">{direct.full_name}</Text>
+              {direct.vehicle && <Text variant="caption">{direct.vehicle}</Text>}
+            </View>
+            <Ionicons name="heart" size={20} color={colors.primaryDeep} />
+          </Row>
+          <Text variant="caption">Only {firstName(direct.full_name)} gets this request, wherever they are now. They have 2 minutes to accept. Pickup may take longer if they're far away.</Text>
+          <Text variant="caption" style={{ color: colors.primaryDeep, fontWeight: "700" }} onPress={() => setDriver(null)}>Use the nearest driver instead</Text>
+        </Card> : <>
         <Text variant="heading">Nearby drivers</Text>
         {drivers.isLoading ? <Text variant="caption">Finding drivers…</Text> : !drivers.data?.length ? (
           <Banner tone="warning" title="No drivers nearby">{DEV_TOOLS ? "Open Developer tools and tap “Place demo drivers near me”, or try again shortly." : "All drivers are busy. You can still request — we'll keep searching for a few minutes."}</Banner>
@@ -96,19 +121,24 @@ export default function RideOptions() {
             ))}
           </>
         )}
+        <Pressable onPress={() => router.push("/my-drivers")}><Row gap={8} style={{ justifyContent: "center", paddingVertical: 6 }}><Ionicons name="people-outline" size={16} color={colors.primaryDeep} /><Text variant="label" style={{ color: colors.primaryDeep }}>Book a driver you've ridden with before</Text></Row></Pressable>
+        </>}
       </ScrollView>
       <SafeAreaView edges={["bottom"]} style={{ position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: colors.white, padding: 16, borderTopWidth: 1, borderTopColor: colors.line }}>
-        <Button title={chosen ? `Request ${chosen.full_name.split(" ")[0]}` : "Request nearest driver"} onPress={() => setConfirming(true)} disabled={!estimate.data} />
+        <Button title={`${direct ? `Request ${firstName(direct.full_name)}` : chosen ? `Request ${chosen.full_name.split(" ")[0]}` : "Request nearest driver"}${rider ? ` for ${firstName(rider.full_name)}` : ""}`} onPress={() => setConfirming(true)} disabled={!estimate.data} />
       </SafeAreaView>
 
       <Modal visible={confirming} transparent animationType="slide" onRequestClose={() => setConfirming(false)}>
         <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(17,22,20,0.4)" }}>
           <SafeAreaView edges={["bottom"]} style={{ backgroundColor: colors.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 12 }}>
             <Text variant="title" style={{ fontSize: 22 }}>Confirm your ride</Text>
+            {rider && <KeyValue k="Rider" v={`${rider.full_name}${rider.is_child ? " (child)" : ""}`} />}
+            <KeyValue k="From" v={pickup.name ?? pickup.address.split(",")[0]} />
             <KeyValue k="To" v={dropoff.name ?? dropoff.address.split(",")[0]} />
-            <KeyValue k="Driver" v={chosen ? chosen.full_name : "Nearest available"} />
+            <KeyValue k="Driver" v={direct ? `${direct.full_name} (direct)` : chosen ? chosen.full_name : "Nearest available"} />
             <KeyValue k="Estimated fare" v={estimate.data ? formatNaira(estimate.data.est_fare_kobo) : "—"} strong />
-            <Text variant="caption">You'll be charged for active driving time at {estimate.data ? formatNaira(estimate.data.rate_per_minute_kobo) : "—"}/min, prorated per second. Payment is requested when the trip ends.</Text>
+            <Text variant="caption">You'll be charged for active driving time at {estimate.data ? formatNaira(estimate.data.rate_per_minute_kobo) : "—"}/min, prorated per second. Payment is requested {rider ? "from you " : ""}when the trip ends.</Text>
+            {rider && <Banner tone="info" icon="keypad-outline">After you confirm, you'll get a 4-digit code. Send it to {firstName(rider.full_name)} — the driver must enter it before the trip starts.</Banner>}
             <Button title="Confirm request" onPress={request} loading={busy} />
             <Button title="Back" variant="ghost" onPress={() => setConfirming(false)} />
           </SafeAreaView>

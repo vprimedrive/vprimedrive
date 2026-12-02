@@ -32,6 +32,8 @@ export function ProfileScreen({ mode }: { mode: "passenger" | "driver" }) {
         <ListItem icon="wallet-outline" title="WAKA Wallet" subtitle={mode === "driver" ? "Earnings, withdrawals and history" : "Fund once, pay for rides in one tap"} onPress={() => router.push("/wallet")} />
         {!p.phone_verified && <ListItem icon="shield-checkmark-outline" title="Verify phone number" onPress={() => router.push("/verify")} />}
         {mode === "passenger" && <>
+          <ListItem icon="heart-outline" title="My drivers" subtitle="Book drivers you've ridden with again" onPress={() => router.push("/my-drivers")} />
+          <ListItem icon="people-outline" title="Family & friends" subtitle={ctx.family_contacts ? `${ctx.family_contacts} of 3 saved · book rides for them` : "Book rides for your kids, parents or friends"} onPress={() => router.push("/family")} />
           <ListItem icon="bookmark-outline" title="Saved places" onPress={() => router.push("/saved-places")} />
           <ListItem icon="card-outline" title="Payment methods" onPress={() => router.push("/payment-methods")} />
         </>}
@@ -40,6 +42,7 @@ export function ProfileScreen({ mode }: { mode: "passenger" | "driver" }) {
           <ListItem icon="document-text-outline" title="Documents & verification" subtitle={ds?.replace("_", " ")} onPress={() => router.push("/driver-status")} />
           <ListItem icon="cash-outline" title="Withdrawals" onPress={() => router.push("/withdraw")} />
         </>}
+        <ListItem icon="chatbubbles-outline" title="Messages" subtitle={mode === "driver" ? "Passengers asking if you're available" : "Chat with your previous drivers"} onPress={() => router.push("/messages")} />
         <ListItem icon="star-outline" title="Ratings & reviews" onPress={() => router.push("/ratings")} />
         <ListItem icon="notifications-outline" title="Notifications" subtitle={ctx.unread_notifications ? `${ctx.unread_notifications} unread` : undefined} onPress={() => router.push("/notifications")} />
       </Card>

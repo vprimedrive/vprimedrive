@@ -50,6 +50,27 @@ Money rules: wallet balances can never go negative. Every movement is a ledger e
 
 ---
 
+## Family & friends
+
+Passengers can save up to **3 people** (Profile → Family & friends): children, parents, a spouse or friends.
+Pick one under **"Who's riding?"** when booking, or tap their name on the home screen, and choose any pickup point. That makes school runs easy.
+
+- Every ride booked for someone else gets a **secret 4-digit WAKA code**. Only the booker can see it (send it with **Send to Ada**).
+  The driver **cannot start the trip** without entering it, so a child only gets into the right car.
+- Drivers are told who they're picking up, whether it's a child, and who booked. They can call the rider or the booker.
+- The booker follows the ride live from the **"Ada's ride"** card on the home screen. Their own app isn't taken over, so they can book for several people at once.
+  The fare is paid by the booker (wallet or card).
+- Only one active ride per person. Contacts are private to their owner and can only be changed through server functions.
+
+## Book a previous driver again + messages
+
+- **My drivers** (Profile, home chips, Trips tab, or any receipt) lists every driver you've completed a trip with, with live status (online, on a trip, offline) and distance.
+- **Book again** sends a **direct request** that only that driver receives, **with no distance limit**, and they get 2 minutes to answer.
+  If they decline or don't answer, the request ends (it never silently goes to strangers). You then get **Find the nearest driver instead** or **Message**.
+- **Messages**: passengers and drivers who've completed a trip together can chat in the app. A quick "🙋 Are you available?" button
+  lets the driver answer "✅ Yes" or "⏳ Not right now" in one tap, with a notification (and push on phones) each time.
+  Nobody else can read or post in a chat, and phone numbers aren't shared through it.
+
 ## Quick start
 
 > **Fastest test run (local, needs Docker):** `bash scripts/setup-local.sh`. It starts Supabase, loads the demo data and writes both apps' `.env` files. Then run `pnpm admin` and `pnpm mobile`.
@@ -166,7 +187,7 @@ This registers a passenger, approves Kelechi, takes him online, requests a ride,
 ```bash
 pnpm test        # both suites
 pnpm test:core   # vitest: fare maths (incl. the ₦4,500 → ₦450/₦4,050 split), meter, Paystack signature (33 tests)
-pnpm test:db     # throwaway Postgres+PostGIS: migrations + seed + ~150 SQL assertions (journey, simulator, wallet)
+pnpm test:db     # throwaway Postgres+PostGIS: migrations + seed + ~190 SQL assertions (journey, simulator, wallet, family & friends, rebooking & messages)
 ```
 `supabase/tests/run.sh` needs PostgreSQL 15+ with PostGIS installed locally (e.g. `apt install postgresql-16-postgis-3`). It emulates only the parts of Supabase that the migrations touch (`supabase/tests/supabase_shim.sql`).
 

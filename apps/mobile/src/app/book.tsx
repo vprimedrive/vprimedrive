@@ -46,7 +46,12 @@ export default function Book() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.white }}>
       <View style={{ padding: 16, gap: 10, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-        <StopInput dot={colors.primary} label="Pickup" active={field === "pickup"} value={field === "pickup" ? q : booking.pickup?.address ?? ""} onFocus={() => { setField("pickup"); setQ(""); }} onChangeText={setQ} placeholder="Pickup location" />
+        {booking.rider && <Row gap={8} style={{ backgroundColor: colors.mint, borderRadius: 12, padding: 10 }}>
+          <Ionicons name={booking.rider.is_child ? "happy" : "people"} size={18} color={colors.primaryDeep} />
+          <Text variant="caption" style={{ flex: 1, color: colors.dark }}>Booking for <Text variant="caption" style={{ fontWeight: "800", color: colors.dark }}>{booking.rider.full_name}</Text>. {field === "pickup" ? "Where should the driver pick them up?" : "Where are they going?"}</Text>
+          <Pressable onPress={() => booking.setRider(null)} hitSlop={8}><Text variant="caption" style={{ color: colors.primaryDeep, fontWeight: "700" }}>Book for me</Text></Pressable>
+        </Row>}
+        <StopInput dot={colors.primary} label="Pickup" active={field === "pickup"} value={field === "pickup" ? q : booking.pickup?.address ?? ""} onFocus={() => { setField("pickup"); setQ(""); }} onChangeText={setQ} placeholder={booking.rider ? "Their pickup location" : "Pickup location"} />
         <StopInput dot={colors.dark} label="Destination" active={field === "dropoff"} value={field === "dropoff" ? q : booking.dropoff?.address ?? ""} onFocus={() => { setField("dropoff"); setQ(""); }} onChangeText={setQ} placeholder="Where to?" autoFocus={field === "dropoff"} />
       </View>
       {results.data?.simulated && <View style={{ padding: 12 }}><Banner tone="warning" icon="flask-outline">Demo map data: Google Maps is not configured, so search uses a built-in list of Lagos & Abuja places.</Banner></View>}

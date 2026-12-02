@@ -33,7 +33,7 @@ export default async function Rides({ searchParams }: { searchParams: Promise<Re
             <tbody>{data.map((t) => (
               <tr key={t.id} className="hover:bg-canvas/50">
                 <Td><Link href={`/rides/${t.id}`} className="font-mono text-xs font-medium text-brand-700">{shortId(t.id)}</Link>{t.is_flagged && <span className="ml-1"><Badge tone="red">⚑ flagged</Badge></span>}</Td>
-                <Td>{t.passenger_name}</Td>
+                <Td>{t.passenger_name}{t.booked_for_other && <div className="text-xs text-muted">for {t.rider_name}{t.rider_is_child && <span className="ml-1"><Badge tone="amber">child</Badge></span>}</div>}</Td>
                 <Td>{t.driver_name}<div className="font-mono text-xs text-muted">{t.plate_number}</div></Td>
                 <Td className="max-w-[240px] text-xs text-muted"><div className="truncate">{t.pickup_address}</div><div className="truncate">→ {t.dropoff_address}</div></Td>
                 <Td><StatusBadge status={t.status} /></Td>
