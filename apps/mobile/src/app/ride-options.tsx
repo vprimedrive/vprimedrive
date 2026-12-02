@@ -65,7 +65,7 @@ export default function RideOptions() {
           <Row style={{ alignItems: "flex-start" }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary, marginTop: 5 }} /><Text style={{ flex: 1 }} numberOfLines={2}>{pickup.address}</Text><Text variant="caption" style={{ color: colors.primaryDeep, fontWeight: "700" }}>Change</Text></Row>
           <Row style={{ alignItems: "flex-start" }}><View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: colors.dark, marginTop: 5 }} /><Text style={{ flex: 1, color: colors.dark, fontWeight: "600" }} numberOfLines={2}>{dropoff.address}</Text></Row>
         </Card>
-        {route.data?.simulated && <Banner tone="warning" icon="flask-outline">Demo route: straight-line estimate (Google Maps not configured).</Banner>}
+        {route.data?.simulated && <Banner tone="warning" icon="flask-outline">Road route unavailable right now: showing a straight-line estimate. Your fare is still metered by GPS.</Banner>}
         <Card tone="dark">
           <Text variant="caption" style={{ color: "rgba(255,255,255,0.55)", fontWeight: "700" }}>ESTIMATED FARE</Text>
           <Text style={{ color: colors.primary, fontSize: 36, fontWeight: "800" }}>{estimate.data ? formatNaira(estimate.data.est_fare_kobo) : "…"}</Text>

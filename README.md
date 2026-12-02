@@ -215,10 +215,14 @@ Deploying everything: `npx supabase link --project-ref <ref>`, fill in `supabase
 
 How it works: the amount always comes from the database. Webhooks are authenticated by **HMAC-SHA512** and re-verified with Paystack's API. Settlement (`finalize_payment`) is idempotent and rejects amount mismatches. Saved cards are stored only as Paystack **authorization tokens** in a table that clients cannot read. No card numbers or CVVs ever touch WAKA. `simulate_payment` is refused in Paystack mode, so production never has fake successes.
 
-### Google Maps
-* Places search, routes and reverse geocoding go through the `maps` edge function. Set `GOOGLE_MAPS_API_KEY` (Places API (New), Routes API, Geocoding) as a function secret. Without it, the app uses a built-in list of Lagos and Abuja places with straight-line routes, labelled **Demo map data**.
-* Native map tiles: iOS uses Apple Maps without a key. For Android development builds, set `GOOGLE_MAPS_ANDROID_KEY` (Maps SDK for Android) before building.
-* The admin live map uses OpenStreetMap through Leaflet, so it needs no key.
+### Maps (works without a key)
+- **No key needed:** the `maps` edge function uses free **OpenStreetMap** data: **OSRM** for real road routes and distances
+  (free-flow times × `MAPS_DURATION_FACTOR`, default 1.5, for city traffic) and **Photon** for place search.
+  Photon refuses requests from Supabase's servers, so the app searches Photon directly from the phone and falls back to built-in popular places if that fails too.
+  Android builds without a Google key show an OpenStreetMap map (Leaflet in a WebView) instead of Google Maps.
+- **Google (recommended for production):** set `GOOGLE_MAPS_API_KEY` as an edge-function secret (Places API (New), Routes API, Geocoding API)
+  for live-traffic ETAs and Google search, and `GOOGLE_MAPS_ANDROID_KEY` / `GOOGLE_MAPS_IOS_KEY` as EAS env vars for native Google map tiles.
+- The public OSRM/Photon servers are for light use. For a big launch, self-host them and set `OSRM_URL` / `PHOTON_URL`.
 
 ### Push notifications
 In-app notifications work through Realtime out of the box. For push:

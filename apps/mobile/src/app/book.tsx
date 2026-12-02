@@ -54,7 +54,7 @@ export default function Book() {
         <StopInput dot={colors.primary} label="Pickup" active={field === "pickup"} value={field === "pickup" ? q : booking.pickup?.address ?? ""} onFocus={() => { setField("pickup"); setQ(""); }} onChangeText={setQ} placeholder={booking.rider ? "Their pickup location" : "Pickup location"} />
         <StopInput dot={colors.dark} label="Destination" active={field === "dropoff"} value={field === "dropoff" ? q : booking.dropoff?.address ?? ""} onFocus={() => { setField("dropoff"); setQ(""); }} onChangeText={setQ} placeholder="Where to?" autoFocus={field === "dropoff"} />
       </View>
-      {results.data?.simulated && <View style={{ padding: 12 }}><Banner tone="warning" icon="flask-outline">Demo map data: Google Maps is not configured, so search uses a built-in list of Lagos & Abuja places.</Banner></View>}
+      {results.data?.simulated && <View style={{ padding: 12 }}><Banner tone="warning" icon="flask-outline">Map search is unavailable right now, so we are showing popular Lagos & Abuja places. Try again in a minute.</Banner></View>}
       <FlatList
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16 }}

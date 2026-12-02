@@ -15,7 +15,8 @@
         "EXPO_PUBLIC_DEMO_LOCATION": "true",
         "EXPO_PUBLIC_SUPABASE_URL": "https://tbbusopalxxjtrccmwbg.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRiYnVzb3BhbHh4anRyY2Ntd2JnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTQ0NzAsImV4cCI6MjExMTczMDQ3MH0.6U3B0wCzKQNDc-Sijphv-vbk76GBVp1GR-DzTm6HsVs"
-      }
+      },
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
@@ -27,7 +28,8 @@
         "EXPO_PUBLIC_DEMO_LOCATION": "false",
         "EXPO_PUBLIC_SUPABASE_URL": "https://tbbusopalxxjtrccmwbg.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRiYnVzb3BhbHh4anRyY2Ntd2JnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTQ0NzAsImV4cCI6MjExMTczMDQ3MH0.6U3B0wCzKQNDc-Sijphv-vbk76GBVp1GR-DzTm6HsVs"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
@@ -36,7 +38,8 @@
         "EXPO_PUBLIC_DEMO_LOCATION": "false",
         "EXPO_PUBLIC_SUPABASE_URL": "https://tbbusopalxxjtrccmwbg.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRiYnVzb3BhbHh4anRyY2Ntd2JnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTQ0NzAsImV4cCI6MjExMTczMDQ3MH0.6U3B0wCzKQNDc-Sijphv-vbk76GBVp1GR-DzTm6HsVs"
-      }
+      },
+      "channel": "production"
     }
   },
   "submit": {
