@@ -1,0 +1,40 @@
+# Local infrastructure for Gist. `npm run infra:up` (or `npm run dev`) starts it.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gist
+      POSTGRES_PASSWORD: gist
+      POSTGRES_DB: gist
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gist"]
+      interval: 2s
+      retries: 30
+  postgres-init:
+    # Creates the separate database the automated tests use.
+    image: postgres:16-alpine
+    depends_on: { postgres: { condition: service_healthy } }
+    environment: { PGPASSWORD: gist }
+    entrypoint: ["sh", "-c", "psql -h postgres -U gist -tc \"select 1 from pg_database where datname='gist_test'\" | grep -q 1 || psql -h postgres -U gist -c 'create database gist_test'"]
+    restart: "no"
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: gistminio
+      MINIO_ROOT_PASSWORD: gistminio123
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+  minio-init:
+    image: minio/mc:latest
+    depends_on: [minio]
+    entrypoint: ["sh", "-c", "sleep 3; mc alias set local http://minio:9000 gistminio gistminio123 && mc mb -p local/gist-media && mc encrypt set sse-s3 local/gist-media || true"]
+    restart: "no"
+volumes:
+  pgdata:
+  miniodata:

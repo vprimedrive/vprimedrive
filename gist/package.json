@@ -1,0 +1,29 @@
+{
+  "name": "gist",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Gist — chat + money super-app prototype for Nigeria. No real money moves.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bash scripts/dev.sh",
+    "dev:api": "npm run dev -w @gist/api",
+    "dev:mobile": "npm run start -w @gist/mobile",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w @gist/api",
+    "db:seed": "npm run db:seed -w @gist/api",
+    "db:reset": "npm run db:reset -w @gist/api",
+    "test": "npm run test -w @gist/shared && npm run test -w @gist/api",
+    "demo": "npm run demo -w @gist/api",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  }
+}

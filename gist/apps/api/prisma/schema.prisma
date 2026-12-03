@@ -1,0 +1,153 @@
+// Gist database schema. All money amounts are BigInt kobo (₦1 = 100 kobo).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  FROZEN
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum WhoCanMessage {
+  EVERYONE
+  CONTACTS
+}
+
+enum LastSeenVisibility {
+  EVERYONE
+  CONTACTS
+  NOBODY
+}
+
+model User {
+  id                 String             @id @default(uuid()) @db.Uuid
+  phone              String             @unique // E.164, e.g. +2348031234567
+  phoneHash          String             @unique // sha256(E.164), for contact matching
+  /// Lowercase; the rules make it case-insensitive by construction. Null until claimed.
+  username           String?            @unique
+  usernameChangedAt  DateTime?
+  displayName        String             @default("")
+  bio                String?
+  avatarUrl          String?
+  role               UserRole           @default(USER)
+  status             UserStatus         @default(ACTIVE)
+  frozenReason       String?
+  whoCanMessage      WhoCanMessage      @default(EVERYONE)
+  lastSeenVisibility LastSeenVisibility @default(EVERYONE)
+  lowDataMode        Boolean            @default(false)
+  isBusiness         Boolean            @default(false)
+  verifiedBusiness   Boolean            @default(false)
+  /// Simulated CBN tier: 0 = phone only, 1 = +BVN/NIN, 2 = +ID & address, 3 = full.
+  kycTier            Int                @default(0)
+  pinHash            String?
+  pinFailedAttempts  Int                @default(0)
+  pinLockedUntil     DateTime?
+  lastSeenAt         DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  sessions        Session[]
+  knownDevices    KnownDevice[]
+  usernameHistory UsernameHistory[]
+
+  @@map("users")
+}
+
+/// One per logged-in device. Access tokens carry the session id; revoking it logs that device out.
+model Session {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceId       String
+  deviceName     String?
+  platform       String         @default("other")
+  ip             String?
+  /// CBN new-device rule: outgoing payments are capped until this time.
+  newDeviceUntil DateTime?
+  createdAt      DateTime       @default(now())
+  lastSeenAt     DateTime       @default(now())
+  revokedAt      DateTime?
+  revokeReason   String?
+  refreshTokens  RefreshToken[]
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Refresh tokens rotate on every use. Presenting a used token again revokes the whole session (theft detection).
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  sessionId String    @db.Uuid
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([sessionId])
+  @@map("refresh_tokens")
+}
+
+model KnownDevice {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceId    String
+  firstSeenAt DateTime @default(now())
+
+  @@unique([userId, deviceId])
+  @@map("known_devices")
+}
+
+model OtpCode {
+  id         String    @id @default(uuid()) @db.Uuid
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@map("otp_codes")
+}
+
+/// Past usernames. A released handle is held for a cooling-off period so nobody can grab it to impersonate.
+model UsernameHistory {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username   String
+  releasedAt DateTime @default(now())
+  heldUntil  DateTime
+
+  @@index([username])
+  @@map("username_history")
+}
+
+/// Append-only record of every balance change and admin/security action.
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorType  String // user | admin | system | provider
+  actorId    String?
+  action     String
+  targetType String?
+  targetId   String?
+  meta       Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
