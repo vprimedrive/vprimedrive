@@ -42,3 +42,6 @@ verify_jwt = false
 
 [functions.send-push]
 verify_jwt = false
+
+[functions.tiles]
+verify_jwt = false # public map tiles; no key is exposed

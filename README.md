@@ -219,7 +219,9 @@ How it works: the amount always comes from the database. Webhooks are authentica
 - **No key needed:** the `maps` edge function uses free **OpenStreetMap** data: **OSRM** for real road routes and distances
   (free-flow times × `MAPS_DURATION_FACTOR`, default 1.5, for city traffic) and **Photon** for place search.
   Photon refuses requests from Supabase's servers, so the app searches Photon directly from the phone and falls back to built-in popular places if that fails too.
-  Android builds without a Google key show an OpenStreetMap map (Leaflet in a WebView) instead of Google Maps.
+  Android builds without a Google key show an OpenStreetMap map (Leaflet bundled in the app, in a WebView) instead of Google Maps.
+  Its tiles come from the `tiles` edge function (`/functions/v1/tiles/{z}/{x}/{y}.png`): Geoapify when `GEOAPIFY_API_KEY` is set, else OpenStreetMap, cached on the phone for a week.
+  `/functions/v1/tiles/debug` shows what each tile provider answers.
 - **Geoapify (recommended, free, no card):** set `GEOAPIFY_API_KEY` as an edge-function secret. Free tier: 3,000 requests/day, commercial use allowed.
   It gives reliable search, addresses and traffic-aware road routes from the server. Provider order: Google → Geoapify → OpenStreetMap; each falls through to the next if it isn't configured or refuses.
 - **Google:** set `GOOGLE_MAPS_API_KEY` as an edge-function secret (Places API (New), Routes API, Geocoding API)
