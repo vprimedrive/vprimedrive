@@ -18,7 +18,7 @@ export function OsmMap({ pins, route, style, center, fitKey }: { pins: MapPin[];
   const c = center ?? pins[0] ?? { lat: 6.4281, lng: 3.4216 };
   const html = useMemo(() => buildMapHtml({ lat: c.lat, lng: c.lng, tileUrl: TILE_URL, dark: colors.dark, primary: colors.primary }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const key = fitKey ?? `${pins.map((p) => p.kind).join()}-${route?.length ?? 0}`;
-  const payload = JSON.stringify({ pins, route: route ?? [], fit: key });
+  const payload = JSON.stringify({ pins, route: route ?? [], fit: key, center: center ?? null });
   useEffect(() => { ref.current?.injectJavaScript(`window.wakaUpdate && window.wakaUpdate(${payload}); true;`); }, [payload]);
   return (
     <WV ref={ref} style={[StyleSheet.absoluteFill, style]} originWhitelist={["*"]} source={{ html, baseUrl: "https://waka-app-psi.vercel.app/" }} scrollEnabled={false}

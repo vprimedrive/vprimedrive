@@ -47,6 +47,12 @@ function GoogleMap({ pins, route, style, center, fitKey }: {
     // Refit only when the set of things on the map changes, not on every GPS tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+  // Move to the real position once GPS arrives (or the pickup changes) when there's only one point to show.
+  const one = coords.length <= 1 ? `${c.lat.toFixed(4)},${c.lng.toFixed(4)}` : null;
+  useEffect(() => {
+    if (one) ref.current?.animateToRegion({ latitude: c.lat, longitude: c.lng, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 400);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [one]);
 
   return (
     <MapView ref={ref} style={[StyleSheet.absoluteFill, style]} showsCompass={false} showsMyLocationButton={false} toolbarEnabled={false}
