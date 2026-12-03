@@ -5,7 +5,7 @@ import { Alert, Switch } from "react-native";
 import { Banner, Button, Card, KeyValue, Row, Screen, SectionTitle, Text } from "@/components/ui";
 import { useSimulator } from "@/hooks/use-simulator";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, DEV_TOOLS, SUPABASE_URL } from "@/lib/config";
-import { getCurrentLocation, setDemoLocation, usingDemoLocation } from "@/lib/location";
+import { getCurrentLocation } from "@/lib/location";
 import { mapsMode } from "@/lib/maps";
 import { simulator } from "@/lib/simulator";
 import { rpc, supabase } from "@/lib/supabase";
@@ -16,9 +16,7 @@ export default function DevPanel() {
   const { data: ctx, refetch } = useAppContext();
   const qc = useQueryClient();
   const sim = useSimulator();
-  const [demoLoc, setDemoLoc] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  useEffect(() => { usingDemoLocation().then(setDemoLoc); }, []);
   if (!DEV_TOOLS) return <Screen><Text>Developer tools are disabled in this build.</Text></Screen>;
 
   async function run(label: string, fn: () => Promise<unknown>, done?: string) {
@@ -38,8 +36,7 @@ export default function DevPanel() {
       </Card>
       <SectionTitle>Location</SectionTitle>
       <Card>
-        <Row style={{ justifyContent: "space-between" }}><Text variant="label">Use demo location (Lagos)</Text><Switch value={demoLoc} onValueChange={async (v) => { setDemoLoc(v); await setDemoLocation(v); qc.invalidateQueries(); }} /></Row>
-        <Text variant="caption">On: everything happens around Victoria Island, Lagos. Off: real device GPS.</Text>
+        <Text variant="caption">WAKA always uses this phone's real GPS. Demo drivers are placed around your real position.</Text>
         <Button title="Place demo drivers near me" size="md" loading={busy === "place"} onPress={() => run("place", async () => {
           const l = await getCurrentLocation();
           const n = await rpc("dev_place_demo_drivers", { p_lat: l.coords.lat, p_lng: l.coords.lng });

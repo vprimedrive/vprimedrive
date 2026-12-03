@@ -13,7 +13,7 @@ import { Banner, Button, Card, IconButton, Row, StatusChip, Text } from "@/compo
 import { useUnreadMessages } from "@/hooks/use-chat";
 import { useDriverTracking } from "@/hooks/use-driver-tracking";
 import { DEV_TOOLS } from "@/lib/config";
-import { getCurrentLocation } from "@/lib/location";
+import { getCurrentLocation, openLocationSettings } from "@/lib/location";
 import { channelName } from "@/lib/channel-name";
 import { rpc, supabase } from "@/lib/supabase";
 import { useAppContext } from "@/providers/session";
@@ -26,7 +26,7 @@ export default function DriverHome() {
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
   const tracking = useDriverTracking({ online, tripId: null, tripStatus: null });
   useFocusEffect(useCallback(() => { refetch(); }, [refetch]));
-  useEffect(() => { getCurrentLocation().then((l) => setHere(l.coords)); }, []);
+  useEffect(() => { getCurrentLocation().then((l) => setHere(l.coords)).catch(() => {}); }, []);
 
   const wallet = useQuery({ queryKey: ["wallet"], queryFn: () => rpc("driver_wallet"), refetchInterval: 30_000 });
   const unreadMessages = useUnreadMessages();
@@ -48,8 +48,13 @@ export default function DriverHome() {
     try {
       if (online) await rpc("driver_set_online", { p_online: false });
       else {
-        const l = await getCurrentLocation();
-        if (l.denied) Alert.alert("Location needed", "Using the demo location because location permission was denied.");
+        let l;
+        try { l = await getCurrentLocation(); }
+        catch (e) {
+          Alert.alert("Location needed to go online", `${(e as Error).message}\n\nPassengers see your car on the map, so WAKA can't put you online without your location.`,
+            [{ text: "Not now", style: "cancel" }, { text: "Open settings", onPress: openLocationSettings }]);
+          return;
+        }
         await rpc("driver_set_online", { p_online: true, p_lat: l.coords.lat, p_lng: l.coords.lng });
       }
       await qc.invalidateQueries({ queryKey: ["context"] });
@@ -103,7 +108,7 @@ export default function DriverHome() {
               setBusy(true);
               try {
                 const l = await getCurrentLocation();
-                await rpc("update_driver_location", { p_lat: l.source === "demo" ? l.coords.lat + 0.004 : l.coords.lat, p_lng: l.source === "demo" ? l.coords.lng + 0.003 : l.coords.lng });
+                await rpc("update_driver_location", { p_lat: l.coords.lat, p_lng: l.coords.lng });
                 const r = await rpc("dev_send_test_request"); await qc.invalidateQueries({ queryKey: ["offers"] }); if (r.status !== "searching") Alert.alert("Test request", `Status: ${r.status}`); }
               catch (e) { Alert.alert("Test request", (e as Error).message); } finally { setBusy(false); }
             }} />

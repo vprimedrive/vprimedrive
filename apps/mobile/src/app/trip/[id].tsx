@@ -15,6 +15,7 @@ import { useDriverTracking } from "@/hooks/use-driver-tracking";
 import { firstName, shareRideMessage, useRiderCode } from "@/hooks/use-family";
 import { useTrip, type TripView } from "@/hooks/use-trip";
 import { useLiveRoute, type LiveRoute } from "@/hooks/use-live-route";
+import { useMyPosition } from "@/hooks/use-my-position";
 import { DEV_TOOLS } from "@/lib/config";
 import { rpc, supabase } from "@/lib/supabase";
 import { simulator } from "@/lib/simulator";
@@ -29,7 +30,10 @@ export default function TripScreen() {
   // Driver keeps publishing location for the whole trip; afterwards, only while still online.
   const tracking = useDriverTracking({ online: Boolean(isDriver && ctx?.driver?.is_online), tripId: isDriver ? id : null, tripStatus: isDriver ? v?.trip.status : null });
   const live = useLiveRoute(v);
-  const [followCar, setFollowCar] = useState(true);
+  const [followPref, setFollowPref] = useState<boolean | null>(null);
+  // The passenger waiting for pickup sees themselves on the map too (not when they booked for someone else).
+  const waiting = !isDriver && !v?.trip.booked_for_other && (v?.trip.status === "accepted" || v?.trip.status === "arrived");
+  const me = useMyPosition(Boolean(waiting));
 
   if (q.isLoading) return <LoadingState label="Loading your trip…" />;
   if (q.error || !v) return <ErrorState error={q.error ?? "Trip not found"} onRetry={() => q.refetch()} />;
@@ -45,9 +49,12 @@ export default function TripScreen() {
     ...(t.status === "accepted" || t.status === "arrived" ? [{ id: "pickup", ...pickup, kind: "pickup" as const, title: "Pickup" }] : []),
     { id: "dropoff", ...dropoff, kind: "dropoff", title: moving || t.status === "arrived" ? "Destination" : undefined },
     ...(car && ["accepted", "arrived", "in_progress"].includes(t.status) ? [{ id: "car", lat: car.lat, lng: car.lng, kind: "car" as const, heading: car.heading }] : []),
+    ...(waiting && me ? [{ id: "me", lat: me.lat, lng: me.lng, kind: "me" as const }] : []),
   ];
   const routeShown = moving && live.route.length > 1 ? live.route : t.status === "arrived" ? [] : path;
-  const following = Boolean(followCar && moving && car);
+  // Passenger waiting: keep the car, the pickup and themselves in view (tap to follow the car).
+  // Driver, and everyone during the ride: follow the car at street level (tap for the whole route).
+  const following = Boolean((followPref ?? !waiting) && moving && car);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -61,7 +68,7 @@ export default function TripScreen() {
             </Text>
             <Text variant="caption" style={{ color: "rgba(255,255,255,0.7)", fontSize: 11 }}>to {live.target === "pickup" ? "pickup" : "destination"}{live.roadRoute ? "" : " (straight line)"}</Text>
           </View>
-          <IconButton icon={following ? "map-outline" : "navigate"} label={following ? "Show whole route" : "Follow the car"} onPress={() => setFollowCar(!following)} />
+          <IconButton icon={following ? "map-outline" : "navigate"} label={following ? "Show whole route" : "Follow the car"} onPress={() => setFollowPref(!following)} />
         </View>}
         <SafeAreaView edges={["top"]} style={s.top} pointerEvents="box-none">
           <Row style={{ justifyContent: "space-between" }}>
@@ -105,6 +112,9 @@ function PassengerPanel({ v, distToPickup, live }: { v: TripView; distToPickup: 
       {forOther && <RiderStrip t={t} />}
       <Text variant="title" style={{ fontSize: 22 }}>{t.status === "arrived" ? (forOther ? `The driver is with ${who}` : "Your driver is here") : etaMin != null && distToPickup! < 1000 ? (forOther ? `Driver is approaching ${who}` : "Your driver is approaching") : `Driver arriving${forOther ? ` for ${who}` : ""} in ~${etaMin ?? "–"} min`}</Text>
       {t.status === "accepted" && (live.remainingM ?? distToPickup) != null && <Text>{formatDistance(live.remainingM ?? distToPickup!)} by road from {t.pickup_address.split(",")[0]}</Text>}
+      {t.status === "accepted" && live.remainingM != null && live.remainingM <= 600 && <Banner tone="success" icon="walk" title={forOther ? `Almost at ${who}'s pickup` : "Your driver is almost there"}>
+        {`${v.driver?.full_name?.split(" ")[0] ?? "Your driver"} is about ${Math.max(1, Math.round((live.etaS ?? 60) / 60))} min away${car ? ` in a ${car}` : ""}. ${forOther ? `Tell ${who} to head to the pickup point.` : "Head to the pickup point now."}`}
+      </Banner>}
       {forOther && code.data && <Card tone="mint">
         <Row style={{ justifyContent: "space-between" }}>
           <View><Text variant="caption" style={{ fontWeight: "700" }}>{who.toUpperCase()}'S WAKA CODE</Text><Text variant="mono" style={{ fontSize: 32, fontWeight: "800", letterSpacing: 6, color: colors.dark }}>{code.data}</Text></View>
@@ -182,6 +192,7 @@ function DriverPanel({ v, distToPickup, trackingError, tracking, live }: { v: Tr
       </Banner>}
       <Card><Row style={{ alignItems: "flex-start" }}><Ionicons name="location" size={18} color={colors.primaryDeep} /><View style={{ flex: 1 }}><Text variant="label">{t.pickup_address}</Text>{(live.remainingM ?? distToPickup) != null && <Text variant="caption">{formatDistance(live.remainingM ?? distToPickup!)} by road{live.etaS ? ` · about ${Math.max(1, Math.round(live.etaS / 60))} min` : ""}</Text>}</View></Row></Card>
       <CounterpartCard v={v} who="passenger" />
+      {t.status === "accepted" && distToPickup != null && distToPickup <= 80 && <Banner tone="success" icon="flag" title="You're at the pickup">Tap “I've arrived” so {forOther ? who : "your passenger"} gets notified.</Banner>}
       {t.status === "accepted" ? <>
         <Button title="Navigate to pickup" icon="navigate" variant="dark" onPress={() => navigate(t.pickup_lat, t.pickup_lng)} />
         <Button title="I've arrived" icon="checkmark" onPress={() => act("driver_mark_arrived")} loading={busy} />

@@ -3,10 +3,10 @@ import { colors, haversineM, formatDistance, type Place } from "@waka/core";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { FlatList, Pressable, TextInput, View } from "react-native";
+import { Alert, FlatList, Pressable, TextInput, View } from "react-native";
 import { Banner, ListItem, Row, SectionTitle, Text } from "@/components/ui";
 import { useBooking, type Stop } from "@/hooks/use-booking";
-import { getCurrentLocation } from "@/lib/location";
+import { getCurrentLocation, openLocationSettings } from "@/lib/location";
 import { reverseGeocode, searchPlaces } from "@/lib/maps";
 import { supabase } from "@/lib/supabase";
 
@@ -39,8 +39,12 @@ export default function Book() {
     }
   }
   async function useMyLocation() {
-    const l = await getCurrentLocation();
-    choose({ ...l.coords, address: await reverseGeocode(l.coords), name: "Current location" });
+    try {
+      const l = await getCurrentLocation();
+      choose({ ...l.coords, address: await reverseGeocode(l.coords), name: "Current location" });
+    } catch (e) {
+      Alert.alert("Location needed", (e as Error).message, [{ text: "OK", style: "cancel" }, { text: "Open settings", onPress: openLocationSettings }]);
+    }
   }
 
   return (

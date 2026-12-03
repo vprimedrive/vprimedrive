@@ -6,6 +6,9 @@
 import { json } from "../_shared/http.ts";
 import { serviceClient } from "../_shared/clients.ts";
 
+// Time-critical alerts use the loud, high-priority "ride-requests" channel.
+const URGENT = new Set(["ride_request", "driver_near", "driver_arrived", "driver_accepted"]);
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
   const body = await req.json().catch(() => ({}));
@@ -32,8 +35,8 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       to: token, title: n.title, body: n.body, sound: "default",
       data: { ...(n.data ?? {}), type: n.type, notification_id: n.id },
-      priority: n.type === "ride_request" ? "high" : "default",
-      channelId: n.type === "ride_request" ? "ride-requests" : "default",
+      priority: URGENT.has(n.type) ? "high" : "default",
+      channelId: URGENT.has(n.type) ? "ride-requests" : "default",
     }),
   });
   return json({ sent: res.ok, status: res.status });

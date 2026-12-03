@@ -56,7 +56,7 @@ export async function showOnce(n: { id: string; type?: string; title: string; bo
     const shown: string[] = JSON.parse((await AsyncStorage.getItem(SHOWN_KEY)) ?? "[]");
     if (shown.includes(n.id)) return;
     await AsyncStorage.setItem(SHOWN_KEY, JSON.stringify([...shown, n.id].slice(-100)));
-    const urgent = n.type === "ride_request";
+    const urgent = ["ride_request", "driver_near", "driver_arrived", "driver_accepted"].includes(n.type ?? "");
     await Notifications.scheduleNotificationAsync({
       content: { title: n.title, body: n.body, data: { ...(n.data ?? {}), notification_id: n.id }, sound: "default",
         ...(urgent ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}) },

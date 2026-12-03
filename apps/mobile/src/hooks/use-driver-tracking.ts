@@ -1,8 +1,6 @@
 import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
 import { syncBackgroundTracking } from "@/lib/background-location";
-import { DEMO_LOCATION } from "@/lib/config";
-import { usingDemoLocation } from "@/lib/location";
 import { rpc } from "@/lib/supabase";
 import { simulator } from "@/lib/simulator";
 
@@ -30,16 +28,8 @@ export function useDriverTracking({ online, tripId, tripStatus }: { online: bool
     const activeTrip = tripId && ["accepted", "arrived", "in_progress"].includes(tripStatus ?? "");
 
     (async () => {
-      const demo = await usingDemoLocation();
       if (!online && !activeTrip) {
         if (!tripId) await syncBackgroundTracking(null); // offline: stop everything
-        return;
-      }
-      if (demo) {
-        // Demo location: keep the driver discoverable; trip fixes come from the simulator.
-        const beat = () => { if (!inTrip) rpc("update_driver_location", { p_lat: DEMO_LOCATION.lat + 0.004, p_lng: DEMO_LOCATION.lng + 0.003 }).catch(() => {}); };
-        beat(); // publish right away so the driver is matchable immediately
-        heartbeat = setInterval(beat, 15000);
         return;
       }
       const bg = await syncBackgroundTracking(inTrip ? { mode: "trip", tripId: tripId! } : { mode: "online", pickup: Boolean(activeTrip) });

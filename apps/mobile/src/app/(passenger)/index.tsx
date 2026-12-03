@@ -8,9 +8,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppMap, type MapPin } from "@/components/app-map";
 import { ModeSwitcher } from "@/components/mode-switcher";
 import { Tour } from "@/components/tour";
-import { Banner, Card, Chip, IconButton, Row, Text } from "@/components/ui";
+import { Banner, Button, Card, Chip, IconButton, Row, Text } from "@/components/ui";
 import { DEV_TOOLS } from "@/lib/config";
-import { getCurrentLocation, type LocationResult } from "@/lib/location";
+import { getCurrentLocation, LocationError, openLocationSettings, type LocationResult } from "@/lib/location";
 import { reverseGeocode } from "@/lib/maps";
 import { rpc, supabase } from "@/lib/supabase";
 import { useAppContext } from "@/providers/session";
@@ -28,16 +28,17 @@ export default function PassengerHome() {
   const familyRides = useFamilyRides();
   const unreadMessages = useUnreadMessages();
   const [loc, setLoc] = useState<LocationResult | null>(null);
+  const [locError, setLocError] = useState<LocationError | null>(null);
 
-  useEffect(() => {
-    (async () => {
+  async function locate() {
+    try {
       const l = await getCurrentLocation();
-      setLoc(l);
-      if (!booking.pickup) booking.setPickup({ ...l.coords, address: await reverseGeocode(l.coords), name: "Current location" });
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useFocusEffect(useCallback(() => { refetch(); familyRides.refetch(); booking.setRider(null); booking.setDriver(null); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [refetch]));
+      setLoc(l); setLocError(null);
+      if (!booking.pickup || booking.pickup.name === "Current location") booking.setPickup({ ...l.coords, address: await reverseGeocode(l.coords), name: "Current location" });
+    } catch (e) { setLocError(e instanceof LocationError ? e : new LocationError("unavailable")); }
+  }
+  useEffect(() => { locate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useFocusEffect(useCallback(() => { refetch(); familyRides.refetch(); booking.setRider(null); booking.setDriver(null); locate(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [refetch]));
 
   const center = booking.pickup ?? loc?.coords;
   const drivers = useQuery({
@@ -66,11 +67,18 @@ export default function PassengerHome() {
             <IconButton icon="notifications-outline" label="Notifications" badge={ctx?.unread_notifications} onPress={() => router.push("/notifications")} />
           </Row>
         </Row>
-        {loc?.source === "demo" && <View style={s.pill}><Ionicons name="flask-outline" size={13} color={colors.dark} /><Text variant="caption" style={{ color: colors.dark }}>{loc.denied ? "Location denied — using demo location (Lagos)" : "Demo location · Victoria Island, Lagos"}</Text></View>}
+        {!loc && !locError && <View style={s.pill}><Ionicons name="locate" size={13} color={colors.dark} /><Text variant="caption" style={{ color: colors.dark }}>Finding your location…</Text></View>}
       </SafeAreaView>
 
       <View style={s.sheet}>
         <View style={s.grabber} />
+        {locError && <Card tone="mint">
+          <Row><Ionicons name="location" size={22} color={colors.primaryDeep} /><View style={{ flex: 1 }}><Text variant="label">{locError.reason === "off" ? "Turn on location" : locError.reason === "denied" ? "Allow location" : "Can't find you yet"}</Text><Text variant="caption">{locError.message}</Text></View></Row>
+          <Row>
+            <Button title="Try again" size="md" style={{ flex: 1 }} onPress={locate} />
+            {(locError.reason === "off" || !locError.canAskAgain) && <Button title="Open settings" size="md" variant="outline" style={{ flex: 1 }} onPress={openLocationSettings} />}
+          </Row>
+        </Card>}
         {ctx?.profile.account_status === "suspended" && <Banner tone="danger" title="Account suspended">Contact support to restore access.</Banner>}
         <Row style={{ justifyContent: "space-between" }}>
           <Text variant="title" style={{ fontSize: 24 }}>Hi {ctx?.profile.full_name?.split(" ")[0] ?? "there"} 👋</Text>
