@@ -45,6 +45,11 @@
   /* Concept ribbon */
   .concept{background:var(--ink);color:#d8e2dc;font-size:.8rem;text-align:center;padding:.5rem 1rem;letter-spacing:.02em}
   .concept strong{color:var(--brass)}
+  .concept{display:flex;align-items:center;justify-content:center;gap:.55rem;flex-wrap:wrap}
+  .vp{display:inline-flex;align-items:center;gap:.4rem;font-weight:700;color:#fff;letter-spacing:.01em}
+  .vp-mark{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#6d5dfc,#2bb3ff);display:grid;place-items:center;font-size:.7rem;font-weight:800;color:#fff}
+  .qb-badge{display:inline-flex;align-items:center;gap:.5rem;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:.45rem .9rem;font-size:.85rem;font-weight:600;color:var(--forest)}
+  .qb-badge i{width:22px;height:22px;border-radius:50%;background:#2ca01c;color:#fff;display:grid;place-items:center;font-style:normal;font-size:.68rem;font-weight:800}
 
   /* Nav */
   header.nav{position:sticky;top:0;z-index:50;background:rgba(250,247,241,.88);backdrop-filter:blur(10px);border-bottom:1px solid transparent;transition:border-color .3s}
@@ -243,7 +248,7 @@
 </head>
 <body>
 
-<div class="concept"><strong>Website concept</strong> · A design preview prepared for Brittany Goodwin · Not a live site</div>
+<div class="concept"><strong>Website concept</strong> designed by <span class="vp"><span class="vp-mark">V</span>V Prime Digitals</span> · Prepared for Brittany Goodwin · Not a live site</div>
 
 <header class="nav" id="nav">
   <div class="wrap nav-inner">
@@ -269,13 +274,14 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="reveal">
-        <span class="eyebrow">Bookkeeping for small businesses</span>
+        <span class="eyebrow">QuickBooks bookkeeping for small businesses</span>
         <h1>Clean books.<br><em>Clear numbers.</em><br><span class="u">Calmer you.</span></h1>
         <p class="lead">I take the receipts, reconciliations and month-end stress off your plate, so you always know where your business stands and walk into tax season ready.</p>
         <div class="hero-cta">
           <a href="#contact" class="btn btn-primary">Book a free discovery call →</a>
           <a href="#services" class="btn btn-ghost">See what I do</a>
         </div>
+        <div style="margin:-1rem 0 2rem"><span class="qb-badge"><i>qb</i>Your books, kept in QuickBooks Online</span></div>
         <div class="hero-proof">
           <div><b>Monthly</b>reports you can read</div>
           <div><b>On time</b>reconciled every month</div>
@@ -314,8 +320,8 @@
   <!-- TOOLS -->
   <div class="strip">
     <div class="wrap">
-      <p>Comfortable in the software you already use</p>
-      <div class="tools"><span>QuickBooks</span><span>Xero</span><span>Wave</span><span>Gusto</span><span>Excel</span></div>
+      <p>Built around QuickBooks, and connected to the tools you already use</p>
+      <div class="tools"><span style="color:var(--forest)">QuickBooks Online</span><span>QuickBooks Desktop</span><span>Bank feeds</span><span>Payroll apps</span><span>Excel</span></div>
     </div>
   </div>
 
@@ -455,7 +461,7 @@
       <div class="faq reveal">
         <details open><summary>Do you work with businesses outside my area?</summary><p>Yes. Everything is handled securely online, so I can support clients wherever they are, with video calls whenever you'd like to talk face to face.</p></details>
         <details><summary>I'm months behind on my books. Can you still help?</summary><p>Absolutely, and it happens more often than you'd think. A catch-up project gets you current, then we can move you onto a simple monthly plan.</p></details>
-        <details><summary>What software do you use?</summary><p>I work in the major cloud platforms like QuickBooks Online and Xero. If you're not set up yet, I'll recommend the best fit for your business and handle the setup.</p></details>
+        <details><summary>What software do you use?</summary><p>I work in QuickBooks. If you're already on it, I'll tidy up and take over. If you're not set up yet, I'll set up QuickBooks Online for your business and connect your bank accounts.</p></details>
         <details><summary>Is my financial information secure?</summary><p>Yes. I use secure, read-only connections where possible, encrypted document sharing, and strict confidentiality for every client.</p></details>
         <details><summary>Do you file taxes?</summary><p>I prepare clean, organized, tax-ready books and work alongside your CPA or tax preparer so filing is quick and painless.</p></details>
       </div>
@@ -507,7 +513,7 @@
       <div><h5>Company</h5><ul><li><a href="#about">About</a></li><li><a href="#process">How it works</a></li><li><a href="#packages">Packages</a></li><li><a href="#faq">FAQ</a></li></ul></div>
       <div><h5>Contact</h5><ul><li>hello@yourdomain.com</li><li>(000) 000-0000</li><li><a href="#">LinkedIn</a></li></ul></div>
     </div>
-    <div class="foot-bottom"><span>© 2026 Goodwin Bookkeeping. All rights reserved.</span><span>Website concept preview</span></div>
+    <div class="foot-bottom"><span>© 2026 Goodwin Bookkeeping. All rights reserved.</span><span>Website concept designed by <a href="#" style="color:#fff;font-weight:600">V Prime Digitals</a></span></div>
   </div>
 </footer>
 
