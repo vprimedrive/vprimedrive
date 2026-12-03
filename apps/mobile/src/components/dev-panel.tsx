@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { colors, decodePolyline, syntheticRoute } from "@waka/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 import { useSimulator } from "@/hooks/use-simulator";
 import { DEV_TOOLS } from "@/lib/config";
 import { simulator } from "@/lib/simulator";
+import { approachSim } from "@/lib/approach-sim";
 import { rpc } from "@/lib/supabase";
 import { useAppContext } from "@/providers/session";
 import { Button, Chip, Row, Text } from "./ui";
@@ -43,16 +44,19 @@ export function DevDriverOffers({ requestId }: { requestId: string }) {
 }
 
 /** During a trip: GPS simulator + (for a solo passenger) the demo driver's trip controls. */
-export function DevTripControls({ view }: { view: { trip: Record<string, any>; role: string; driver: any } }) {
+export function DevTripControls({ view }: { view: { trip: Record<string, any>; role: string; driver: any; driver_location?: { lat: number; lng: number } | null } }) {
   const { data: ctx } = useAppContext();
   const sim = useSimulator();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [, tick] = useState(0);
+  useEffect(() => approachSim.subscribe(() => tick((n) => n + 1)), []);
   if (!DEV_TOOLS || !ctx?.simulation_enabled) return null;
   const t = view.trip;
   const asPassenger = view.role === "passenger";
   const actAs = asPassenger ? t.driver_id : null;
   const running = sim?.tripId === t.id;
+  const approaching = approachSim.isRunningFor(t.id);
   const path = t.route_polyline ? decodePolyline(t.route_polyline) : syntheticRoute({ lat: t.pickup_lat, lng: t.pickup_lng }, { lat: t.dropoff_lat, lng: t.dropoff_lng });
 
   async function act(action: "arrive" | "start" | "end") {
@@ -67,7 +71,16 @@ export function DevTripControls({ view }: { view: { trip: Record<string, any>; r
 
   return (
     <Shell title={asPassenger ? "ACTING AS DEMO DRIVER" : "GPS SIMULATOR"}>
-      {asPassenger && t.status === "accepted" && <Button size="sm" title="Driver arrives at pickup" onPress={() => act("arrive")} loading={busy} />}
+      {asPassenger && t.status === "accepted" && <>
+        {approaching ? <>
+          <Text variant="caption">Driver is driving to your pickup along the road… {approachSim.progress()}%</Text>
+          <Button size="sm" variant="outline" title="Stop driving" onPress={() => approachSim.stop()} />
+        </> : <Button size="sm" icon="car-sport" title="Driver drives to pickup (watch the map)" loading={busy} onPress={() => {
+          const from = view.driver_location ?? { lat: t.pickup_lat + 0.006, lng: t.pickup_lng + 0.006 };
+          approachSim.start(t.id, t.driver_id, from, { lat: t.pickup_lat, lng: t.pickup_lng }, () => act("arrive")).catch((e) => Alert.alert("Simulation", (e as Error).message));
+        }} />}
+        <Button size="sm" variant="outline" title="Skip: driver arrives now" onPress={() => { approachSim.stop(); act("arrive"); }} loading={busy} />
+      </>}
       {asPassenger && t.status === "arrived" && <Button size="sm" title="Driver starts trip (+ simulate GPS)" onPress={() => act("start")} loading={busy} />}
       {t.status === "in_progress" && <>
         {!running ? (

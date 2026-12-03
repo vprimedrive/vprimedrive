@@ -38,7 +38,8 @@ async function pollNotifications() {
   await AsyncStorage.setItem(SINCE_KEY, data[data.length - 1].created_at);
 }
 
-export type TrackingMode = { mode: "online" } | { mode: "trip"; tripId: string };
+/** online.pickup: driving to a passenger, so positions are shared more often. */
+export type TrackingMode = { mode: "online"; pickup?: boolean } | { mode: "trip"; tripId: string };
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
@@ -75,7 +76,7 @@ let current: string | null = null;
 
 /** Idempotently make background tracking match the desired mode. Returns false if unavailable. */
 export async function syncBackgroundTracking(desired: TrackingMode | null): Promise<boolean> {
-  const key = desired ? (desired.mode === "trip" ? `trip:${desired.tripId}` : "online") : null;
+  const key = desired ? (desired.mode === "trip" ? `trip:${desired.tripId}` : desired.pickup ? "pickup" : "online") : null;
   try {
     const running = await Location.hasStartedLocationUpdatesAsync(TASK).catch(() => false);
     if (!desired) {
@@ -94,11 +95,12 @@ export async function syncBackgroundTracking(desired: TrackingMode | null): Prom
     if (running && current === key) return true;
     if (running) await Location.stopLocationUpdatesAsync(TASK);
     const trip = desired.mode === "trip";
+    const fast = trip || (desired.mode === "online" && desired.pickup);
     await Location.startLocationUpdatesAsync(TASK, {
-      accuracy: trip ? Location.Accuracy.BestForNavigation : Location.Accuracy.Balanced,
-      timeInterval: trip ? 2000 : 10000,
-      distanceInterval: trip ? 0 : 20,
-      deferredUpdatesInterval: trip ? 3000 : 10000,
+      accuracy: fast ? Location.Accuracy.BestForNavigation : Location.Accuracy.Balanced,
+      timeInterval: trip ? 2000 : fast ? 3000 : 10000,
+      distanceInterval: fast ? 0 : 20,
+      deferredUpdatesInterval: trip ? 3000 : fast ? 3000 : 10000,
       pausesUpdatesAutomatically: false,
       activityType: Location.ActivityType.AutomotiveNavigation,
       showsBackgroundLocationIndicator: true,

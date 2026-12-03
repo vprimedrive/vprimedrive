@@ -55,7 +55,7 @@ export default function RideOptions() {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ height: 260 }}>
-        <AppMap pins={[{ id: "p", ...pickup, kind: "pickup" }, { id: "d", ...dropoff, kind: "dropoff" }, ...(drivers.data ?? []).map((d) => ({ id: d.driver_id, lat: d.lat, lng: d.lng, kind: "driver" as const }))]} route={route.data?.path} fitKey="options" />
+        <AppMap pins={[{ id: "p", ...pickup, kind: "pickup", title: "Pickup" }, { id: "d", ...dropoff, kind: "dropoff", title: dropoff.name ?? "Destination" }, ...(drivers.data ?? []).map((d) => ({ id: d.driver_id, lat: d.lat, lng: d.lng, kind: "driver" as const }))]} route={route.data?.path} fitKey="options"  bottomInset={16} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 130 }}>
         <Card>

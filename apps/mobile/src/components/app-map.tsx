@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { colors, type LatLng } from "@waka/core";
+import { colors, haversineM, type LatLng } from "@waka/core";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { useEffect, useRef } from "react";
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
@@ -14,6 +14,15 @@ const USE_OSM = Platform.OS === "android" && Constants.executionEnvironment !== 
   && !(Constants.expoConfig?.android as any)?.config?.googleMaps?.apiKey;
 
 export interface MapPin { id: string; lat: number; lng: number; kind: "me" | "driver" | "car" | "pickup" | "dropoff"; title?: string; heading?: number | null }
+export interface AppMapProps {
+  pins: MapPin[]; route?: LatLng[]; style?: StyleProp<ViewStyle>; center?: LatLng; fitKey?: string;
+  /** Pin id to keep centred at street level (e.g. the car during a ride). */
+  follow?: string | null;
+  /** Where the car has already been, drawn faded behind it. */
+  trail?: LatLng[];
+  /** Height of the sheet covering the bottom of the map, so fitting keeps everything visible. */
+  bottomInset?: number;
+}
 
 function Pin({ kind, heading }: { kind: MapPin["kind"]; heading?: number | null }) {
   if (kind === "car" || kind === "driver") {
@@ -27,26 +36,31 @@ function Pin({ kind, heading }: { kind: MapPin["kind"]; heading?: number | null 
   return <View style={[s.stop, { backgroundColor: kind === "pickup" ? colors.primary : colors.dark }]}><View style={s.stopDot} /></View>;
 }
 
-export function AppMap(props: { pins: MapPin[]; route?: LatLng[]; style?: StyleProp<ViewStyle>; center?: LatLng; fitKey?: string }) {
+export function AppMap(props: AppMapProps) {
   return USE_OSM ? <OsmMap {...props} /> : <GoogleMap {...props} />;
 }
 
-function GoogleMap({ pins, route, style, center, fitKey }: {
-  pins: MapPin[]; route?: LatLng[]; style?: StyleProp<ViewStyle>; center?: LatLng; fitKey?: string;
-}) {
+function GoogleMap({ pins, route, style, center, fitKey, follow, trail, bottomInset = 320 }: AppMapProps) {
   const ref = useRef<MapView>(null);
   const c = center ?? pins[0] ?? { lat: 6.4281, lng: 3.4216 };
-  const coords = [...pins.map((p) => ({ latitude: p.lat, longitude: p.lng })), ...(route ?? []).map((p) => ({ latitude: p.lat, longitude: p.lng }))];
+  const anchor = pins.find((p) => p.kind !== "driver");
+  const near = (p: MapPin) => p.kind !== "driver" || !anchor || haversineM(anchor, p) < 3000; // don't zoom out for a driver across town
+  const coords = [...pins.filter(near).map((p) => ({ latitude: p.lat, longitude: p.lng })), ...(route ?? []).map((p) => ({ latitude: p.lat, longitude: p.lng }))];
   const key = fitKey ?? `${pins.map((p) => p.kind).join()}-${route?.length ?? 0}`;
 
   useEffect(() => {
     if (coords.length > 1) {
-      const t = setTimeout(() => ref.current?.fitToCoordinates(coords, { edgePadding: { top: 80, bottom: 320, left: 50, right: 50 }, animated: true }), 300);
+      const t = setTimeout(() => ref.current?.fitToCoordinates(coords, { edgePadding: { top: 80, bottom: bottomInset, left: 50, right: 50 }, animated: true }), 300);
       return () => clearTimeout(t);
     }
     // Refit only when the set of things on the map changes, not on every GPS tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+  // Follow the car at street level during a ride.
+  const followed = follow ? pins.find((p) => p.id === follow) : null;
+  useEffect(() => {
+    if (followed) ref.current?.animateCamera({ center: { latitude: followed.lat, longitude: followed.lng }, zoom: 16.5 }, { duration: 900 });
+  }, [followed?.lat, followed?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   // Move to the real position once GPS arrives (or the pickup changes) when there's only one point to show.
   const one = coords.length <= 1 ? `${c.lat.toFixed(4)},${c.lng.toFixed(4)}` : null;
   useEffect(() => {
@@ -57,6 +71,7 @@ function GoogleMap({ pins, route, style, center, fitKey }: {
   return (
     <MapView ref={ref} style={[StyleSheet.absoluteFill, style]} showsCompass={false} showsMyLocationButton={false} toolbarEnabled={false}
       initialRegion={{ latitude: c.lat, longitude: c.lng, latitudeDelta: 0.04, longitudeDelta: 0.04 }}>
+      {trail && trail.length > 1 && <Polyline coordinates={trail.map((p) => ({ latitude: p.lat, longitude: p.lng }))} strokeColor="rgba(138,148,166,0.7)" strokeWidth={5} lineDashPattern={[2, 8]} />}
       {route && route.length > 1 && (
         <>
           <Polyline coordinates={route.map((p) => ({ latitude: p.lat, longitude: p.lng }))} strokeColor={colors.dark} strokeWidth={7} />

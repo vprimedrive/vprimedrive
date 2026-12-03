@@ -14,6 +14,7 @@ import { ChildBadge } from "@/components/family";
 import { useDriverTracking } from "@/hooks/use-driver-tracking";
 import { firstName, shareRideMessage, useRiderCode } from "@/hooks/use-family";
 import { useTrip, type TripView } from "@/hooks/use-trip";
+import { useLiveRoute, type LiveRoute } from "@/hooks/use-live-route";
 import { DEV_TOOLS } from "@/lib/config";
 import { rpc, supabase } from "@/lib/supabase";
 import { simulator } from "@/lib/simulator";
@@ -27,6 +28,8 @@ export default function TripScreen() {
   const { data: ctx } = useAppContext();
   // Driver keeps publishing location for the whole trip; afterwards, only while still online.
   const tracking = useDriverTracking({ online: Boolean(isDriver && ctx?.driver?.is_online), tripId: isDriver ? id : null, tripStatus: isDriver ? v?.trip.status : null });
+  const live = useLiveRoute(v);
+  const [followCar, setFollowCar] = useState(true);
 
   if (q.isLoading) return <LoadingState label="Loading your trip…" />;
   if (q.error || !v) return <ErrorState error={q.error ?? "Trip not found"} onRetry={() => q.refetch()} />;
@@ -37,17 +40,29 @@ export default function TripScreen() {
   const distToPickup = car ? haversineM(car, pickup) : null;
   const display = tripDisplayStatus(t.status, distToPickup);
   const path = t.route_polyline ? decodePolyline(t.route_polyline) : syntheticRoute(pickup, dropoff);
+  const moving = t.status === "accepted" || t.status === "in_progress";
   const pins: MapPin[] = [
-    ...(t.status === "accepted" || t.status === "arrived" ? [{ id: "pickup", ...pickup, kind: "pickup" as const }] : []),
-    { id: "dropoff", ...dropoff, kind: "dropoff" },
-    ...(car ? [{ id: "car", lat: car.lat, lng: car.lng, kind: "car" as const, heading: car.heading }] : []),
+    ...(t.status === "accepted" || t.status === "arrived" ? [{ id: "pickup", ...pickup, kind: "pickup" as const, title: "Pickup" }] : []),
+    { id: "dropoff", ...dropoff, kind: "dropoff", title: moving || t.status === "arrived" ? "Destination" : undefined },
+    ...(car && ["accepted", "arrived", "in_progress"].includes(t.status) ? [{ id: "car", lat: car.lat, lng: car.lng, kind: "car" as const, heading: car.heading }] : []),
   ];
-  const routeShown = t.status === "accepted" && car ? [car, pickup] : path;
+  const routeShown = moving && live.route.length > 1 ? live.route : t.status === "arrived" ? [] : path;
+  const following = Boolean(followCar && moving && car);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={{ height: t.status === "in_progress" ? "42%" : "50%" }}>
-        <AppMap pins={pins} route={routeShown} fitKey={`${t.status}-${pins.length}`} />
+        <AppMap pins={pins} route={routeShown} trail={t.status === "in_progress" ? live.trail : undefined} fitKey={`${t.status}-${pins.length}`}
+          follow={following ? "car" : null} bottomInset={40} />
+        {moving && car && <View style={s.mapCtl} pointerEvents="box-none">
+          <View style={s.etaPill}>
+            <Text variant="label" style={{ color: colors.white, fontSize: 13 }}>
+              {live.etaS != null ? `${Math.max(1, Math.round(live.etaS / 60))} min · ${formatDistance(live.remainingM ?? 0)}` : "Calculating…"}
+            </Text>
+            <Text variant="caption" style={{ color: "rgba(255,255,255,0.7)", fontSize: 11 }}>to {live.target === "pickup" ? "pickup" : "destination"}{live.roadRoute ? "" : " (straight line)"}</Text>
+          </View>
+          <IconButton icon={following ? "map-outline" : "navigate"} label={following ? "Show whole route" : "Follow the car"} onPress={() => setFollowCar(!following)} />
+        </View>}
         <SafeAreaView edges={["top"]} style={s.top} pointerEvents="box-none">
           <Row style={{ justifyContent: "space-between" }}>
             {["completed", "cancelled", "awaiting_payment"].includes(t.status) || (!isDriver && t.booked_for_other) ? <IconButton icon={t.booked_for_other && !isDriver ? "chevron-back" : "close"} label="Close" onPress={() => router.replace(isDriver ? "/" : "/(passenger)")} /> : <View />}
@@ -57,7 +72,7 @@ export default function TripScreen() {
         </SafeAreaView>
       </View>
       <ScrollView style={s.sheet} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 48 }}>
-        {isDriver ? <DriverPanel v={v} distToPickup={distToPickup} trackingError={tracking.error} tracking={tracking} /> : <PassengerPanel v={v} distToPickup={distToPickup} />}
+        {isDriver ? <DriverPanel v={v} distToPickup={distToPickup} trackingError={tracking.error} tracking={tracking} live={live} /> : <PassengerPanel v={v} distToPickup={distToPickup} live={live} />}
         <DevTripControls view={v} />
       </ScrollView>
     </View>
@@ -65,11 +80,11 @@ export default function TripScreen() {
 }
 
 // ------------------------------------------------------------------ Passenger
-function PassengerPanel({ v, distToPickup }: { v: TripView; distToPickup: number | null }) {
+function PassengerPanel({ v, distToPickup, live }: { v: TripView; distToPickup: number | null; live: LiveRoute }) {
   const t = v.trip;
   const qc = useQueryClient();
   const rate = Number(v.snapshot?.rate_per_minute_kobo ?? 30000);
-  const etaMin = distToPickup != null ? Math.max(1, Math.round((distToPickup * 1.3) / 6.94 / 60)) : null;
+  const etaMin = live.etaS != null ? Math.max(1, Math.round(live.etaS / 60)) : distToPickup != null ? Math.max(1, Math.round((distToPickup * 1.3) / 6.94 / 60)) : null;
   const forOther = Boolean(t.booked_for_other);
   const who = forOther ? firstName(t.rider_name) : "";
   const code = useRiderCode(t.ride_request_id, forOther && ["accepted", "arrived"].includes(t.status));
@@ -89,7 +104,7 @@ function PassengerPanel({ v, distToPickup }: { v: TripView; distToPickup: number
     return <>
       {forOther && <RiderStrip t={t} />}
       <Text variant="title" style={{ fontSize: 22 }}>{t.status === "arrived" ? (forOther ? `The driver is with ${who}` : "Your driver is here") : etaMin != null && distToPickup! < 1000 ? (forOther ? `Driver is approaching ${who}` : "Your driver is approaching") : `Driver arriving${forOther ? ` for ${who}` : ""} in ~${etaMin ?? "–"} min`}</Text>
-      {t.status === "accepted" && distToPickup != null && <Text>{formatDistance(distToPickup)} away from {t.pickup_address.split(",")[0]}</Text>}
+      {t.status === "accepted" && (live.remainingM ?? distToPickup) != null && <Text>{formatDistance(live.remainingM ?? distToPickup!)} by road from {t.pickup_address.split(",")[0]}</Text>}
       {forOther && code.data && <Card tone="mint">
         <Row style={{ justifyContent: "space-between" }}>
           <View><Text variant="caption" style={{ fontWeight: "700" }}>{who.toUpperCase()}'S WAKA CODE</Text><Text variant="mono" style={{ fontSize: 32, fontWeight: "800", letterSpacing: 6, color: colors.dark }}>{code.data}</Text></View>
@@ -107,7 +122,8 @@ function PassengerPanel({ v, distToPickup }: { v: TripView; distToPickup: number
   if (t.status === "in_progress") {
     return <>
       <FareMeter trip={t} rate={rate} graceSeconds={v.snapshot?.stationary_grace_seconds} />
-      <Card><Row><Ionicons name="flag" size={18} color={colors.dark} /><Text style={{ flex: 1, color: colors.dark, fontWeight: "600" }} numberOfLines={2}>{t.dropoff_address}</Text></Row></Card>
+      <Card><Row><Ionicons name="flag" size={18} color={colors.dark} /><View style={{ flex: 1 }}><Text style={{ color: colors.dark, fontWeight: "600" }} numberOfLines={2}>{t.dropoff_address}</Text>
+        {live.etaS != null && <Text variant="caption">Arriving in about {Math.max(1, Math.round(live.etaS / 60))} min · {formatDistance(live.remainingM ?? 0)} to go</Text>}</View></Row></Card>
       <CounterpartCard v={v} who="driver" />
       {forOther && <RiderStrip t={t} />}
       {forOther && <Banner tone="success" icon="navigate">{who} is on the way. You're following the ride live{t.rider_code_verified_at ? " — the pickup code was confirmed" : ""}.</Banner>}
@@ -127,7 +143,7 @@ function PassengerPanel({ v, distToPickup }: { v: TripView; distToPickup: number
 }
 
 // ------------------------------------------------------------------ Driver
-function DriverPanel({ v, distToPickup, trackingError, tracking }: { v: TripView; distToPickup: number | null; trackingError: string | null; tracking: { background: boolean } }) {
+function DriverPanel({ v, distToPickup, trackingError, tracking, live }: { v: TripView; distToPickup: number | null; trackingError: string | null; tracking: { background: boolean }; live: LiveRoute }) {
   const t = v.trip;
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -164,7 +180,7 @@ function DriverPanel({ v, distToPickup, trackingError, tracking }: { v: TripView
       {forOther && <Banner tone={t.rider_is_child ? "warning" : "info"} icon={t.rider_is_child ? "happy" : "people"} title={t.rider_is_child ? `You're picking up a child: ${t.rider_name}` : `Booked for ${t.rider_name}`}>
         {`${v.passenger?.full_name ?? "A WAKA user"} booked and is paying for this ride. Ask ${who} for their 4-digit WAKA code before you start the trip.${t.rider_is_child ? " Only hand over to the person at the pickup — never leave a child unattended at the drop-off." : ""}`}
       </Banner>}
-      <Card><Row style={{ alignItems: "flex-start" }}><Ionicons name="location" size={18} color={colors.primaryDeep} /><View style={{ flex: 1 }}><Text variant="label">{t.pickup_address}</Text>{distToPickup != null && <Text variant="caption">{formatDistance(distToPickup)} away</Text>}</View></Row></Card>
+      <Card><Row style={{ alignItems: "flex-start" }}><Ionicons name="location" size={18} color={colors.primaryDeep} /><View style={{ flex: 1 }}><Text variant="label">{t.pickup_address}</Text>{(live.remainingM ?? distToPickup) != null && <Text variant="caption">{formatDistance(live.remainingM ?? distToPickup!)} by road{live.etaS ? ` · about ${Math.max(1, Math.round(live.etaS / 60))} min` : ""}</Text>}</View></Row></Card>
       <CounterpartCard v={v} who="passenger" />
       {t.status === "accepted" ? <>
         <Button title="Navigate to pickup" icon="navigate" variant="dark" onPress={() => navigate(t.pickup_lat, t.pickup_lng)} />
@@ -315,6 +331,8 @@ function SosButton({ trip }: { trip: Record<string, any> }) {
 
 const s = StyleSheet.create({
   top: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 16, paddingTop: 8 },
+  mapCtl: { position: "absolute", left: 16, right: 16, bottom: 34, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
+  etaPill: { backgroundColor: colors.dark, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 6, elevation: 5 },
   statusPill: { backgroundColor: colors.white, borderRadius: 999, padding: 4, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 8, elevation: 4 },
   sheet: { flex: 1, backgroundColor: colors.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -24 },
 });

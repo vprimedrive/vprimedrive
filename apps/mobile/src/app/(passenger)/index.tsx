@@ -56,7 +56,7 @@ export default function PassengerHome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <AppMap pins={pins} center={center ?? undefined} fitKey={`home-${pins.length}`} />
+      <AppMap pins={pins} center={center ?? undefined} fitKey={`home-${pins.length}`} bottomInset={440} />
       <SafeAreaView edges={["top"]} style={s.top} pointerEvents="box-none">
         <Row style={{ justifyContent: "space-between" }}>
           <ModeSwitcher compact />

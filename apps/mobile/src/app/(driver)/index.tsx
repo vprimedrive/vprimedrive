@@ -60,7 +60,7 @@ export default function DriverHome() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={{ height: "40%" }}>
-        <AppMap pins={pos ? [{ id: "me", lat: pos.lat, lng: pos.lng, kind: online ? "car" : "me" }] : []} center={pos ?? undefined} />
+        <AppMap pins={pos ? [{ id: "me", lat: pos.lat, lng: pos.lng, kind: online ? "car" : "me" }] : []} center={pos ?? undefined} follow={online && pos ? "me" : null} bottomInset={40} />
         <SafeAreaView edges={["top"]} style={s.top} pointerEvents="box-none">
           <Row style={{ justifyContent: "space-between" }}>
             <ModeSwitcher compact />

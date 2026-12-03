@@ -19,6 +19,7 @@ export function useDriverTracking({ online, tripId, tripStatus }: { online: bool
   const [error, setError] = useState<string | null>(null);
   const [background, setBackground] = useState(false);
   const buffer = useRef<Array<Record<string, number | null>>>([]);
+  const lastSent = useRef(0);
 
   useEffect(() => {
     let sub: Location.LocationSubscription | null = null;
@@ -41,18 +42,23 @@ export function useDriverTracking({ online, tripId, tripStatus }: { online: bool
         heartbeat = setInterval(beat, 15000);
         return;
       }
-      const bg = await syncBackgroundTracking(inTrip ? { mode: "trip", tripId: tripId! } : { mode: "online" });
+      const bg = await syncBackgroundTracking(inTrip ? { mode: "trip", tripId: tripId! } : { mode: "online", pickup: Boolean(activeTrip) });
       if (cancelled) return;
       setBackground(bg);
       const perm = await Location.requestForegroundPermissionsAsync();
       if (perm.status !== "granted") { setError("Location permission is required while online."); return; }
       // Foreground watch: drives the on-screen position, and the meter too when background isn't available.
       sub = await Location.watchPositionAsync(
-        { accuracy: Location.Accuracy.BestForNavigation, timeInterval: inTrip ? 2000 : 8000, distanceInterval: 0 },
+        { accuracy: Location.Accuracy.BestForNavigation, timeInterval: activeTrip ? 2000 : 8000, distanceInterval: 0 },
         (pos) => {
           const fix = { lat: pos.coords.latitude, lng: pos.coords.longitude, t: pos.timestamp, speed: pos.coords.speed, accuracy: pos.coords.accuracy, heading: pos.coords.heading };
           setLastFix(fix);
           if (inTrip && !bg) buffer.current.push(fix);
+          // Driving to the pickup: share the position every ~3 s so the passenger watches the car approach.
+          if (activeTrip && !inTrip && Date.now() - lastSent.current > 2800) {
+            lastSent.current = Date.now();
+            rpc("update_driver_location", { p_lat: fix.lat, p_lng: fix.lng, p_heading: fix.heading, p_speed: fix.speed, p_accuracy: fix.accuracy }).catch(() => {});
+          }
         },
       );
       if (bg) return;

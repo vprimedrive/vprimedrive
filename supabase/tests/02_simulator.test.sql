@@ -98,3 +98,40 @@ begin
   end if;
 end $$;
 reset role;
+
+create or replace function pg_temp.throws(sql text, pattern text, name text) returns void language plpgsql as $$
+begin
+  begin execute sql; exception when others then
+    if sqlerrm ~* pattern then raise notice 'ok - % (%)', name, sqlerrm; return; end if;
+    raise exception 'FAIL: % — wrong error: %', name, sqlerrm;
+  end;
+  raise exception 'FAIL: % — no error raised', name;
+end $$;
+grant execute on function pg_temp.throws(text, text, text) to authenticated;
+
+-- Approach simulation: the passenger can drive their demo driver towards the pickup, nobody else can.
+update public.trips set status = 'cancelled', cancelled_at = now() where passenger_id = '00000000-0000-4000-a000-000000000105' and status in ('accepted', 'arrived', 'in_progress');
+update public.ride_requests set status = 'cancelled' where passenger_id = '00000000-0000-4000-a000-000000000105' and status = 'searching';
+update public.ride_offers set status = 'cancelled' where status = 'pending';
+update public.driver_profiles set is_online = false where user_id in (select id from public.profiles where not is_demo);
+set role authenticated;
+do $$
+declare
+  fatima uuid := '00000000-0000-4000-a000-000000000105';
+  r jsonb; o record; tid uuid; d uuid;
+begin
+  perform pg_temp.login(fatima);
+  perform public.dev_place_demo_drivers(6.4281, 3.4216);
+  r := public.request_ride(6.4281, 3.4216, 'Home', 6.4474, 3.4720, 'Office');
+  select * into o from public.dev_pending_offers((r ->> 'ride_request_id')::uuid) limit 1;
+  d := o.driver_id;
+  tid := (public.dev_driver_act(d, 'accept', o.offer_id) ->> 'trip_id')::uuid;
+  perform public.dev_move_demo_driver(d, 6.4290, 3.4230, 90);
+  perform pg_temp.ok((select abs(lat - 6.4290) < 1e-6 and abs(lng - 3.4230) < 1e-6 from public.driver_locations where driver_id = d), 'sim: passenger can drive the demo driver to the pickup');
+  perform pg_temp.login('00000000-0000-4000-a000-000000000101');
+  perform pg_temp.throws(format('select public.dev_move_demo_driver(%L, 6.43, 3.42)', d), 'own trip', 'sim: other users cannot move that driver');
+  perform pg_temp.login(fatima);
+  perform pg_temp.throws(format('select public.dev_move_demo_driver(%L, 6.43, 3.42)', (select user_id from public.driver_profiles where user_id <> d limit 1)), 'demo drivers|own trip', 'sim: drivers not on your trip cannot be moved');
+end $$;
+reset role;
+\echo 'approach simulation tests passed'
