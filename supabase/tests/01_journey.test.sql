@@ -224,7 +224,7 @@ begin
   perform pg_temp.ok((v #>> '{driver_location,lat}')::float8 = 6.4285, '9. trip view exposes the live driver position');
   perform pg_temp.ok(v #>> '{vehicle,plate_number}' = 'LND-482-KJ' and v #>> '{driver,full_name}' = 'Musa Abdullahi', '9. passenger receives driver and vehicle details');
   perform pg_temp.ok((select count(*) = 1 from public.driver_locations where driver_id = pg_temp.id('musa')), '9. RLS lets the passenger read their driver''s location');
-  perform pg_temp.ok(exists (select 1 from public.notifications where user_id = pg_temp.id('rider') and type = 'driver_approaching'),
+  perform pg_temp.ok(exists (select 1 from public.notifications where user_id = pg_temp.id('rider') and type in ('driver_approaching', 'driver_near')),
     '9. passenger notified that the driver is approaching');
   perform pg_temp.login(pg_temp.id('chioma'));
   perform pg_temp.throws(format('select public.get_trip_view(%L)', pg_temp.id('trip1')), 'not found', '9. other passengers cannot view the trip');

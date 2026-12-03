@@ -42,6 +42,7 @@ begin
   perform public.update_driver_location(6.4300, 3.4225);  -- closer again
   perform pg_temp.login(pax);
   perform pg_temp.ok((select count(*) = n0 + 1 from public.notifications where user_id = pax and type = 'driver_near'), 'near: exactly one alert when the driver gets close');
+  perform pg_temp.ok((select count(*) = 0 from public.notifications where user_id = pax and type = 'driver_approaching' and created_at > now() - interval '1 minute'), 'near: only one alert, not two');
   perform pg_temp.ok((select title = 'Your driver is almost there' and body like '%1–2 minutes away%' from public.notifications where user_id = pax and type = 'driver_near' order by created_at desc limit 1), 'near: the alert tells the passenger to head out');
 end $$;
 reset role;

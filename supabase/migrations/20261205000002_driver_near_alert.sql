@@ -15,7 +15,8 @@ begin
     where tr.driver_id = new.driver_id and tr.status = 'accepted' and tr.driver_near_notified_at is null
   loop
     if t.dist <= 600 then
-      update public.trips set driver_near_notified_at = now() where id = t.id and driver_near_notified_at is null;
+      -- Also mark the older built-in 500 m alert as sent, so the passenger gets one clear alert, not two.
+      update public.trips set driver_near_notified_at = now(), approaching_notified_at = coalesce(approaching_notified_at, now()) where id = t.id and driver_near_notified_at is null;
       if found then
         select split_part(full_name, ' ', 1) into dname from public.profiles where id = new.driver_id;
         select concat_ws(' ', color, make, model) || ' · ' || plate_number into car from public.vehicles where driver_id = new.driver_id and is_active limit 1;

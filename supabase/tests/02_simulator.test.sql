@@ -134,4 +134,9 @@ begin
   perform pg_temp.throws(format('select public.dev_move_demo_driver(%L, 6.43, 3.42)', (select user_id from public.driver_profiles where user_id <> d limit 1)), 'demo drivers|own trip', 'sim: drivers not on your trip cannot be moved');
 end $$;
 reset role;
+-- Leave nothing behind for the next test files: no open trips, no placed demo drivers online.
+update public.trips set status = 'cancelled', cancelled_at = now() where status in ('accepted', 'arrived', 'in_progress');
+update public.ride_requests set status = 'cancelled' where status = 'searching';
+update public.ride_offers set status = 'cancelled' where status = 'pending';
+update public.driver_profiles set is_online = false;
 \echo 'approach simulation tests passed'
